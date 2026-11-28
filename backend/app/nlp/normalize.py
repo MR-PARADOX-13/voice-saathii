@@ -22,13 +22,29 @@ UNIT_MAP = {
 }
 KNOWN_UNITS = set(UNIT_MAP.values())
 
-# Hindi (Latin script) number words, 1-90, plus English one-ten.
+# Hindi (Latin script) number words, 1-99 (irregular, so each is its own
+# entry - no formula generates them), plus English one-ten.
 UNIT_NUMBERS = {
     "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "paanch": 5, "panch": 5,
     "chhe": 6, "chah": 6, "saat": 7, "aath": 8, "nau": 9, "das": 10,
-    "gyarah": 11, "barah": 12, "pandrah": 15,
-    "bees": 20, "tees": 30, "chalis": 40, "pachas": 50, "pachaas": 50,
-    "saath": 60, "sattar": 70, "assi": 80, "nabbe": 90,
+    "gyarah": 11, "barah": 12, "terah": 13, "chaudah": 14, "pandrah": 15,
+    "solah": 16, "satrah": 17, "atharah": 18, "unnees": 19,
+    "bees": 20, "ikkis": 21, "baais": 22, "teis": 23, "chaubis": 24, "pachis": 25,
+    "chhabbis": 26, "sattais": 27, "atthais": 28, "unatis": 29,
+    "tees": 30, "ikattis": 31, "battis": 32, "tettis": 33, "chauntis": 34, "paintis": 35,
+    "chhattis": 36, "saintis": 37, "adtis": 38, "untalis": 39,
+    "chalis": 40, "iktalis": 41, "bayalis": 42, "taintalis": 43, "chawalis": 44, "paintalis": 45,
+    "chhiyalis": 46, "saintalis": 47, "adtalis": 48, "unanchas": 49,
+    "pachas": 50, "pachaas": 50, "ikyavan": 51, "bavan": 52, "trepan": 53, "chauvan": 54, "pachpan": 55,
+    "chhappan": 56, "sattavan": 57, "atthavan": 58, "unsath": 59,
+    "saath": 60, "iksath": 61, "baasath": 62, "tirsath": 63, "chausath": 64, "painsath": 65,
+    "chhiyasath": 66, "sadsath": 67, "arsath": 68, "unahattar": 69,
+    "sattar": 70, "ikahattar": 71, "bahattar": 72, "tihattar": 73, "chauhattar": 74, "pachhattar": 75,
+    "chhihattar": 76, "sattahattar": 77, "athahattar": 78, "unaasi": 79,
+    "assi": 80, "ikyasi": 81, "bayasi": 82, "tirasi": 83, "chaurasi": 84, "pachasi": 85,
+    "chhiyasi": 86, "sattasi": 87, "atthasi": 88, "nawasi": 89,
+    "nabbe": 90, "ikyanbe": 91, "banbe": 92, "tiranbe": 93, "chauranbe": 94, "pachanbe": 95,
+    "chhiyanbe": 96, "sattanbe": 97, "anthanbe": 98, "ninyanbe": 99,
     "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
     "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
 }
