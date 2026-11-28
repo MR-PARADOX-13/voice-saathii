@@ -9,29 +9,43 @@ def today_ist() -> date:
     return datetime.now(IST).date()
 
 
+def day_bounds(day: date) -> tuple[datetime, datetime]:
+    """[start, end) for a calendar day in Asia/Kolkata, as tz-aware UTC-comparable instants.
+
+    Casting created_at::date in SQL uses the Postgres session timezone (UTC by
+    default), not IST, which silently shifts "today" by up to ~5.5 hours. Using
+    explicit tz-aware bounds instead makes the comparison timezone-independent.
+    """
+    start = datetime(day.year, day.month, day.day, tzinfo=IST)
+    return start, start + timedelta(days=1)
+
+
 def sales_total(conn, shop_id: str, day: date) -> float:
+    start, end = day_bounds(day)
     row = conn.execute(
-        "select coalesce(sum(total), 0) from sales where shop_id = %s and created_at::date = %s",
-        (shop_id, day),
+        "select coalesce(sum(total), 0) from sales where shop_id = %s and created_at >= %s and created_at < %s",
+        (shop_id, start, end),
     ).fetchone()
     return float(row[0])
 
 
 def expenses_total(conn, shop_id: str, day: date) -> float:
+    start, end = day_bounds(day)
     row = conn.execute(
-        "select coalesce(sum(amount), 0) from expenses where shop_id = %s and created_at::date = %s",
-        (shop_id, day),
+        "select coalesce(sum(amount), 0) from expenses where shop_id = %s and created_at >= %s and created_at < %s",
+        (shop_id, start, end),
     ).fetchone()
     return float(row[0])
 
 
 def cogs(conn, shop_id: str, day: date) -> tuple[float, bool]:
+    start, end = day_bounds(day)
     row = conn.execute(
         "select coalesce(sum(s.qty * coalesce(p.cost_price, 0)), 0), "
         "count(*) filter (where p.cost_price is null) "
         "from sales s left join products p on p.id = s.product_id "
-        "where s.shop_id = %s and s.created_at::date = %s",
-        (shop_id, day),
+        "where s.shop_id = %s and s.created_at >= %s and s.created_at < %s",
+        (shop_id, start, end),
     ).fetchone()
     cost = float(row[0] or 0)
     has_unknown = (row[1] or 0) > 0
@@ -82,10 +96,11 @@ def top_items(conn, shop_id: str, days: int = 7, limit: int = 5) -> list[dict]:
 
 
 def sales_by_payment_mode(conn, shop_id: str, day: date) -> dict[str, float]:
+    start, end = day_bounds(day)
     rows = conn.execute(
         "select payment_mode, coalesce(sum(total), 0) from sales "
-        "where shop_id = %s and created_at::date = %s group by payment_mode",
-        (shop_id, day),
+        "where shop_id = %s and created_at >= %s and created_at < %s group by payment_mode",
+        (shop_id, start, end),
     ).fetchall()
     result = {"cash": 0.0, "upi": 0.0, "udhaar": 0.0}
     for mode, total in rows:
@@ -128,20 +143,16 @@ def dashboard_summary(conn, shop_id: str, day: date) -> dict:
 
 
 def daily_report(conn, shop_id: str, from_day: date, to_day: date) -> list[dict]:
-    rows = conn.execute(
-        "select d::date as day, "
-        "coalesce((select sum(total) from sales where shop_id = %s and created_at::date = d::date), 0) as sales, "
-        "coalesce((select sum(amount) from expenses where shop_id = %s and created_at::date = d::date), 0) as expenses "
-        "from generate_series(%s::date, %s::date, interval '1 day') d order by d",
-        (shop_id, shop_id, from_day, to_day),
-    ).fetchall()
     out = []
-    for day, sales, expenses in rows:
-        sales_f, expenses_f = float(sales), float(expenses)
+    day = from_day
+    while day <= to_day:
+        sales = sales_total(conn, shop_id, day)
+        expenses = expenses_total(conn, shop_id, day)
         out.append({
             "date": day.isoformat(),
-            "sales": sales_f,
-            "expenses": expenses_f,
-            "profit": sales_f - expenses_f,
+            "sales": sales,
+            "expenses": expenses,
+            "profit": sales - expenses,
         })
+        day += timedelta(days=1)
     return out

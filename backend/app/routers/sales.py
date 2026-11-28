@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from app.db import get_pool
 from app.deps import CurrentShop, get_current_shop
 from app.models import SaleIn, SaleOut
+from app.services.calculations import day_bounds
 from app.services.executor import delete_sale, find_product, insert_sale, resolve_or_create_customer
 
 router = APIRouter(prefix="/api/sales", tags=["sales"])
@@ -38,11 +39,13 @@ def list_sales(
     clauses = ["shop_id = %s"]
     params: list = [shop.shop_id]
     if from_:
+        start, _ = day_bounds(from_)
         clauses.append("created_at >= %s")
-        params.append(from_)
+        params.append(start)
     if to:
-        clauses.append("created_at < (%s::date + interval '1 day')")
-        params.append(to)
+        _, end = day_bounds(to)
+        clauses.append("created_at < %s")
+        params.append(end)
     params.append(limit)
     with get_pool().connection() as conn:
         rows = conn.execute(
