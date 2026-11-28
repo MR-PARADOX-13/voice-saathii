@@ -10,6 +10,13 @@ from typing import Any, Optional
 from app.models import ParsedCommand
 
 
+def customer_belongs_to_shop(conn, shop_id: str, customer_id: str) -> bool:
+    row = conn.execute(
+        "select 1 from customers where id = %s and shop_id = %s", (customer_id, shop_id)
+    ).fetchone()
+    return row is not None
+
+
 def resolve_or_create_customer(conn, shop_id: str, name: str) -> str:
     row = conn.execute(
         "select id from customers where shop_id = %s and lower(name) = lower(%s)",

@@ -8,7 +8,13 @@ from app.db import get_pool
 from app.deps import CurrentShop, get_current_shop
 from app.models import SaleIn, SaleOut
 from app.services.calculations import day_bounds
-from app.services.executor import delete_sale, find_product, insert_sale, resolve_or_create_customer
+from app.services.executor import (
+    customer_belongs_to_shop,
+    delete_sale,
+    find_product,
+    insert_sale,
+    resolve_or_create_customer,
+)
 
 router = APIRouter(prefix="/api/sales", tags=["sales"])
 
@@ -61,6 +67,11 @@ def list_sales(
 def create_sale(body: SaleIn, shop: CurrentShop = Depends(get_current_shop)) -> SaleOut:
     with get_pool().connection() as conn:
         customer_id = body.customer_id
+        if customer_id and not customer_belongs_to_shop(conn, shop.shop_id, customer_id):
+            raise HTTPException(
+                status_code=404,
+                detail={"error": "customer_not_found", "message": "Customer not found."},
+            )
         if not customer_id and body.customer_name:
             customer_id = resolve_or_create_customer(conn, shop.shop_id, body.customer_name)
         if body.payment_mode == "udhaar" and not customer_id:

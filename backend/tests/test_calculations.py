@@ -34,3 +34,38 @@ def test_sale_near_midnight_ist_counts_on_the_ist_day_not_the_utc_day(client):
             assert sales_total(conn, shop_id, utc_day) < 999
         finally:
             conn.execute("delete from sales where item_name = 'boundary-test' and shop_id = %s", (shop_id,))
+
+
+def test_last_7_days_matches_single_day_totals(client):
+    """last_7_days() now uses 2 grouped queries instead of 14 per-day ones; results must still agree."""
+    import psycopg
+
+    from app.services.calculations import expenses_total, last_7_days, today_ist
+    from tests.conftest import DATABASE_URL
+
+    with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
+        shop_id = conn.execute("select id from shops limit 1").fetchone()[0]
+        days = last_7_days(conn, shop_id)
+        assert len(days) == 7
+        today = today_ist()
+        today_entry = next(d for d in days if d["date"] == today.isoformat())
+        assert today_entry["sales"] == sales_total(conn, shop_id, today)
+        assert today_entry["expenses"] == expenses_total(conn, shop_id, today)
+
+
+def test_daily_report_matches_single_day_totals(client):
+    """daily_report() now uses 2 grouped queries instead of 2*N per-day ones; results must still agree."""
+    import psycopg
+
+    from app.services.calculations import daily_report, expenses_total, today_ist
+    from tests.conftest import DATABASE_URL
+
+    with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
+        shop_id = conn.execute("select id from shops limit 1").fetchone()[0]
+        today = today_ist()
+        rows = daily_report(conn, shop_id, today - timedelta(days=2), today)
+        assert len(rows) == 3
+        today_row = rows[-1]
+        assert today_row["sales"] == sales_total(conn, shop_id, today)
+        assert today_row["expenses"] == expenses_total(conn, shop_id, today)
+        assert today_row["profit"] == today_row["sales"] - today_row["expenses"]

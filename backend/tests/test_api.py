@@ -110,6 +110,36 @@ def test_dashboard_totals_match_inserted_rows(client, auth_headers):
     assert summary["expenses_total"] >= 33
 
 
+def test_voice_confirm_rejects_when_overrides_leave_fields_missing(client, auth_headers):
+    resp = client.post("/api/voice/command", json={"text": "Ramesh ko udhaar diya"}, headers=auth_headers)
+    body = resp.json()
+    assert body["status"] == "needs_confirmation"
+    assert "amount" in body["parsed"]["missing"]
+
+    confirm = client.post("/api/voice/confirm", json={"log_id": body["log_id"]}, headers=auth_headers)
+    assert confirm.status_code == 200
+    assert confirm.json()["status"] == "needs_confirmation"
+
+
+def test_voice_confirm_saves_once_overrides_fill_missing_fields(client, auth_headers):
+    resp = client.post("/api/voice/command", json={"text": "Ramesh ko udhaar diya"}, headers=auth_headers)
+    log_id = resp.json()["log_id"]
+
+    confirm = client.post(
+        "/api/voice/confirm", json={"log_id": log_id, "overrides": {"amount": 250}}, headers=auth_headers
+    )
+    assert confirm.status_code == 200
+    assert confirm.json()["status"] == "saved"
+
+
+def test_patch_product_duplicate_name_returns_409(client, auth_headers):
+    products = client.get("/api/products", headers=auth_headers).json()
+    target_id = next(p["id"] for p in products if p["name"] == "chawal")
+
+    resp = client.patch(f"/api/products/{target_id}", json={"name": "cheeni"}, headers=auth_headers)
+    assert resp.status_code == 409
+
+
 def test_missing_token_rejected_when_demo_mode_off(monkeypatch):
     import app.deps as deps_module
 

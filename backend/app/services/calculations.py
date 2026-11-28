@@ -108,15 +108,35 @@ def sales_by_payment_mode(conn, shop_id: str, day: date) -> dict[str, float]:
     return result
 
 
+def _daily_totals(conn, shop_id: str, start: datetime, end: datetime) -> tuple[dict, dict]:
+    """One grouped query each for sales/expenses over [start, end), bucketed by IST day."""
+    sales_rows = conn.execute(
+        "select (created_at at time zone 'Asia/Kolkata')::date as day, sum(total) from sales "
+        "where shop_id = %s and created_at >= %s and created_at < %s group by day",
+        (shop_id, start, end),
+    ).fetchall()
+    expense_rows = conn.execute(
+        "select (created_at at time zone 'Asia/Kolkata')::date as day, sum(amount) from expenses "
+        "where shop_id = %s and created_at >= %s and created_at < %s group by day",
+        (shop_id, start, end),
+    ).fetchall()
+    sales_by_day = {r[0]: float(r[1]) for r in sales_rows}
+    expenses_by_day = {r[0]: float(r[1]) for r in expense_rows}
+    return sales_by_day, expenses_by_day
+
+
 def last_7_days(conn, shop_id: str) -> list[dict]:
     today = today_ist()
+    start, _ = day_bounds(today - timedelta(days=6))
+    _, end = day_bounds(today)
+    sales_by_day, expenses_by_day = _daily_totals(conn, shop_id, start, end)
     out = []
     for i in range(6, -1, -1):
         day = today - timedelta(days=i)
         out.append({
             "date": day.isoformat(),
-            "sales": sales_total(conn, shop_id, day),
-            "expenses": expenses_total(conn, shop_id, day),
+            "sales": sales_by_day.get(day, 0.0),
+            "expenses": expenses_by_day.get(day, 0.0),
         })
     return out
 
@@ -143,11 +163,14 @@ def dashboard_summary(conn, shop_id: str, day: date) -> dict:
 
 
 def daily_report(conn, shop_id: str, from_day: date, to_day: date) -> list[dict]:
+    start, _ = day_bounds(from_day)
+    _, end = day_bounds(to_day)
+    sales_by_day, expenses_by_day = _daily_totals(conn, shop_id, start, end)
     out = []
     day = from_day
     while day <= to_day:
-        sales = sales_total(conn, shop_id, day)
-        expenses = expenses_total(conn, shop_id, day)
+        sales = sales_by_day.get(day, 0.0)
+        expenses = expenses_by_day.get(day, 0.0)
         out.append({
             "date": day.isoformat(),
             "sales": sales,

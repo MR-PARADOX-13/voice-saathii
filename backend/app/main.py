@@ -2,6 +2,7 @@
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Optional
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -21,8 +22,24 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("voicesaathi.main")
 
 STATIC_DIR = Path(__file__).parent / "static"
+STATIC_ROOT = STATIC_DIR.resolve()
 WEB_FALLBACK = Path(__file__).parent / "web" / "index.html"
 HAS_FRONTEND_BUILD = (STATIC_DIR / "index.html").exists()
+
+
+def resolve_static_file(full_path: str) -> Optional[Path]:
+    """The requested file's path if it safely resolves inside the static root, else None.
+
+    A route path parameter is already URL-decoded by Starlette, so a request
+    like "/..%2f..%2fetc%2fpasswd" arrives here as the literal string
+    "../../etc/passwd" with no filesystem normalization applied yet.
+    """
+    if not full_path:
+        return None
+    candidate = (STATIC_DIR / full_path).resolve()
+    if candidate.is_relative_to(STATIC_ROOT) and candidate.is_file():
+        return candidate
+    return None
 
 
 @asynccontextmanager
@@ -82,8 +99,8 @@ def create_app() -> FastAPI:
         async def spa_fallback(full_path: str):
             if full_path.startswith("api/") or full_path in ("docs", "openapi.json", "health"):
                 return JSONResponse(status_code=404, content={"error": "not_found", "message": "Not found."})
-            candidate = STATIC_DIR / full_path
-            if full_path and candidate.is_file():
+            candidate = resolve_static_file(full_path)
+            if candidate is not None:
                 return FileResponse(candidate)
             return FileResponse(STATIC_DIR / "index.html")
     else:

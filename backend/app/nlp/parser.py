@@ -6,6 +6,45 @@ from app.nlp import entities
 from app.nlp.intent import predict_raw
 
 
+def compute_missing(
+    intent: str,
+    item: Optional[str],
+    qty: Optional[float],
+    amount: Optional[float],
+    customer: Optional[str],
+    payment_mode: Optional[str],
+    has_known_sell_price: bool,
+) -> list[str]:
+    missing: list[str] = []
+    if intent == "add_sale":
+        if not item:
+            missing.append("item")
+        if amount is None and not (qty and has_known_sell_price):
+            missing.append("amount")
+        if payment_mode == "udhaar" and not customer:
+            missing.append("customer")
+    elif intent == "add_expense":
+        if amount is None:
+            missing.append("amount")
+    elif intent == "add_stock":
+        if not item:
+            missing.append("item")
+        if qty is None:
+            missing.append("qty")
+    elif intent in ("give_udhaar", "receive_udhaar"):
+        if not customer:
+            missing.append("customer")
+        if amount is None:
+            missing.append("amount")
+    elif intent == "query_balance":
+        if not customer:
+            missing.append("customer")
+    elif intent == "query_stock":
+        if not item:
+            missing.append("item")
+    return missing
+
+
 def parse_command(
     text: str,
     known_customers: list[str],
@@ -42,34 +81,8 @@ def parse_command(
             else:
                 item = item_raw
 
-    missing: list[str] = []
-    if intent == "add_sale":
-        if not item:
-            missing.append("item")
-        has_known_sell_price = product_match is not None and product_match.get("sell_price") is not None
-        if amount is None and not (qty and has_known_sell_price):
-            missing.append("amount")
-        if payment_mode == "udhaar" and not customer:
-            missing.append("customer")
-    elif intent == "add_expense":
-        if amount is None:
-            missing.append("amount")
-    elif intent == "add_stock":
-        if not item:
-            missing.append("item")
-        if qty is None:
-            missing.append("qty")
-    elif intent in ("give_udhaar", "receive_udhaar"):
-        if not customer:
-            missing.append("customer")
-        if amount is None:
-            missing.append("amount")
-    elif intent == "query_balance":
-        if not customer:
-            missing.append("customer")
-    elif intent == "query_stock":
-        if not item:
-            missing.append("item")
+    has_known_sell_price = product_match is not None and product_match.get("sell_price") is not None
+    missing = compute_missing(intent, item, qty, amount, customer, payment_mode, has_known_sell_price)
 
     unit_price = None
     if amount is not None and qty and qty > 0 and intent == "add_sale":

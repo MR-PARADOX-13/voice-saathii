@@ -62,11 +62,17 @@ def patch_product(product_id: str, body: ProductPatch, shop: CurrentShop = Depen
     set_clause = ", ".join(f"{k} = %s" for k in fields)
     values = list(fields.values()) + [product_id, shop.shop_id]
     with get_pool().connection() as conn:
-        row = conn.execute(
-            f"update products set {set_clause} where id = %s and shop_id = %s "
-            "returning id, name, unit, stock_qty, cost_price, sell_price, low_stock_at, created_at",
-            values,
-        ).fetchone()
+        try:
+            row = conn.execute(
+                f"update products set {set_clause} where id = %s and shop_id = %s "
+                "returning id, name, unit, stock_qty, cost_price, sell_price, low_stock_at, created_at",
+                values,
+            ).fetchone()
+        except errors.UniqueViolation:
+            raise HTTPException(
+                status_code=409,
+                detail={"error": "product_exists", "message": "A product with this name already exists."},
+            )
     if not row:
         raise HTTPException(status_code=404, detail={"error": "not_found", "message": "Product not found."})
     return _row_to_out(row)

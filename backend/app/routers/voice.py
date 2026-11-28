@@ -8,7 +8,7 @@ from app.config import settings
 from app.db import get_pool
 from app.deps import CurrentShop, get_current_shop
 from app.models import ParsedCommand, VoiceCommandIn, VoiceCommandOut, VoiceConfirmIn, VoiceLogOut
-from app.nlp.parser import parse_command
+from app.nlp.parser import compute_missing, parse_command
 from app.services import calculations
 from app.services.executor import run_intent, undo as undo_created_ref
 from app.services.replies import build_reply
@@ -131,6 +131,21 @@ def voice_confirm(body: VoiceConfirmIn, shop: CurrentShop = Depends(get_current_
             parsed_dict.update(body.overrides)
         parsed_dict["missing"] = []
         parsed = ParsedCommand(**parsed_dict)
+
+        product_match = None
+        if parsed.item:
+            product_match = next(
+                (p for p in _known_catalog(conn, shop.shop_id)[1] if p["name"] == parsed.item), None
+            )
+        has_known_sell_price = product_match is not None and product_match.get("sell_price") is not None
+        parsed.missing = compute_missing(
+            parsed.intent, parsed.item, parsed.qty, parsed.amount, parsed.customer,
+            parsed.payment_mode, has_known_sell_price,
+        )
+        if parsed.missing:
+            reply = build_reply(parsed.intent, "needs_confirmation", parsed)
+            return VoiceCommandOut(status="needs_confirmation", log_id=body.log_id, parsed=parsed,
+                                    result=None, reply_text=reply, speak=True)
 
         if parsed.intent.startswith("query_"):
             data = _run_query(conn, shop.shop_id, parsed)

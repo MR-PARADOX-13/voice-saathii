@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.db import get_pool
 from app.deps import CurrentShop, get_current_shop
 from app.models import UdhaarIn, UdhaarOut
-from app.services.executor import insert_udhaar, resolve_or_create_customer
+from app.services.executor import customer_belongs_to_shop, insert_udhaar, resolve_or_create_customer
 
 router = APIRouter(prefix="/api/udhaar", tags=["udhaar"])
 
@@ -17,6 +17,11 @@ def create_udhaar(body: UdhaarIn, shop: CurrentShop = Depends(get_current_shop))
             detail={"error": "customer_required", "message": "Provide customer_name or customer_id."},
         )
     with get_pool().connection() as conn:
+        if body.customer_id and not customer_belongs_to_shop(conn, shop.shop_id, body.customer_id):
+            raise HTTPException(
+                status_code=404,
+                detail={"error": "customer_not_found", "message": "Customer not found."},
+            )
         customer_id = body.customer_id or resolve_or_create_customer(conn, shop.shop_id, body.customer_name)
         entry_id = insert_udhaar(conn, shop.shop_id, customer_id, body.kind, body.amount, body.note, "manual")
         row = conn.execute(
