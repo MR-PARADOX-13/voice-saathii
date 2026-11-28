@@ -9,6 +9,22 @@ def test_number_words_basic():
     assert normalize("saadhe teen sau") == "350"
 
 
+def test_teen_numbers_full_coverage():
+    assert normalize("terah") == "13"
+    assert normalize("chaudah") == "14"
+    assert normalize("solah") == "16"
+    assert normalize("satrah") == "17"
+    assert normalize("atharah") == "18"
+    assert normalize("unnees") == "19"
+
+
+def test_irregular_tens_and_compounds():
+    assert normalize("pachpan rupaye") == "55 rupaye"
+    assert normalize("baasath") == "62"
+    assert normalize("teen sau pachpan") == "355"
+    assert normalize("do sau chauranbe") == "294"
+
+
 def test_do_ambiguity():
     assert normalize("mujhe do") == "mujhe do"
     assert normalize("do kilo cheeni") == "2 kg cheeni"
