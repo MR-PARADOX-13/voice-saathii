@@ -19,6 +19,12 @@ def test_demo_login(client):
     assert body["shop"]["name"] == "Sharma Kirana Store"
 
 
+def test_fresh_seed_dashboard_profit_positive(client, auth_headers):
+    """Right after seeding, before any test mutates data, today's profit must be positive."""
+    summary = client.get("/api/dashboard/summary", headers=auth_headers).json()
+    assert summary["profit"] > 0
+
+
 def test_voice_command_add_sale_saves_row(client, auth_headers):
     resp = client.post(
         "/api/voice/command",

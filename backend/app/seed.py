@@ -59,7 +59,7 @@ def run_seed(pool: ConnectionPool) -> None:
         rng = random.Random(42)
         product_names = list(product_ids.keys())
         for i in range(15):
-            days_ago = rng.randint(0, 6)
+            days_ago = rng.randint(1, 6)
             created_at = now - timedelta(days=days_ago, hours=rng.randint(0, 20))
             pname = rng.choice(product_names)
             pid = product_ids[pname]
@@ -96,19 +96,34 @@ def run_seed(pool: ConnectionPool) -> None:
             (shop_id, customer_ids["Ramesh"], now - timedelta(days=1)),
         )
 
-        expense_cats = [
-            ("electricity", 1200.0),
-            ("rent", 5000.0),
-            ("salary", 3000.0),
-            ("transport", 250.0),
-            ("food", 150.0),
+        # Fixed-day expenses so today only carries a small food expense, keeping
+        # today's profit clearly positive (see TODAY_SALES below).
+        expenses_fixed = [
+            ("rent", 5000.0, 6),
+            ("salary", 3000.0, 5),
+            ("electricity", 1200.0, 3),
+            ("transport", 250.0, 2),
+            ("food", 150.0, 0),
         ]
-        for i, (cat, amt) in enumerate(expense_cats):
-            created_at = now - timedelta(days=rng.randint(0, 6))
+        for cat, amt, days_ago in expenses_fixed:
             conn.execute(
                 "insert into expenses (shop_id, category, amount, source, created_at) "
                 "values (%s, %s, %s, 'seed', %s)",
-                (shop_id, cat, amt, created_at),
+                (shop_id, cat, amt, now - timedelta(days=days_ago)),
+            )
+
+        # Today's sales: enough margin (sell - cost) across 5 items to clear
+        # today's only expense (food, 150) with room to spare.
+        catalog = {p[0]: {"unit": p[1], "cost": p[2], "sell": p[3]} for p in PRODUCTS}
+        today_sales = [("anda", 30), ("chai patti", 6), ("cheeni", 10), ("maggi", 10), ("doodh", 6)]
+        for pname, qty in today_sales:
+            info = catalog[pname]
+            total = round(qty * info["sell"], 2)
+            conn.execute(
+                "insert into sales (shop_id, product_id, item_name, qty, unit, unit_price, total, "
+                "payment_mode, source, created_at) "
+                "values (%s, %s, %s, %s, %s, %s, %s, 'cash', 'seed', %s)",
+                (shop_id, product_ids[pname], pname, qty, info["unit"], info["sell"], total, now),
             )
 
         # Push cheeni and maggi below their low-stock threshold for the demo.

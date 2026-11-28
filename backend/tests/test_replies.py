@@ -1,0 +1,43 @@
+"""Reply formatting: qty without trailing .0, item name capitalized."""
+from app.models import ParsedCommand
+from app.services.replies import build_reply, format_qty
+
+
+def test_format_qty_drops_trailing_zero():
+    assert format_qty(2.0) == "2"
+    assert format_qty(10.0) == "10"
+
+
+def test_format_qty_keeps_fraction():
+    assert format_qty(1.5) == "1.5"
+
+
+def _parsed(**kwargs) -> ParsedCommand:
+    base = dict(intent="add_sale", confidence=0.9, language="hinglish")
+    base.update(kwargs)
+    return ParsedCommand(**base)
+
+
+def test_sale_reply_qty_and_capitalization():
+    parsed = _parsed(item="cheeni", qty=2.0, unit="kg", amount=90)
+    reply = build_reply("add_sale", "saved", parsed, {})
+    assert reply.startswith("Cheeni 2 kg")
+    assert ".0" not in reply
+
+
+def test_sale_reply_keeps_fractional_qty():
+    parsed = _parsed(item="tel", qty=1.5, unit="litre", amount=225)
+    reply = build_reply("add_sale", "saved", parsed, {})
+    assert reply.startswith("Tel 1.5 litre")
+
+
+def test_stock_reply_capitalization():
+    parsed = _parsed(intent="add_stock", item="maggi", qty=10.0, unit="packet")
+    reply = build_reply("add_stock", "saved", parsed, {})
+    assert reply.startswith("Maggi 10 packet")
+
+
+def test_query_stock_reply_capitalization():
+    parsed = _parsed(intent="query_stock", item="cheeni")
+    reply = build_reply("query_stock", "query", parsed, {"stock_qty": 3.0, "unit": "kg"})
+    assert reply.startswith("Cheeni 3 kg")

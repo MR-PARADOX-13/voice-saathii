@@ -21,10 +21,18 @@ def format_money(amount: Optional[float], language: str) -> str:
     return f"{sign}₹{s}"
 
 
+def format_qty(value: Optional[float]) -> str:
+    if value is None:
+        return "1"
+    if value == int(value):
+        return str(int(value))
+    return str(value)
+
+
 def _saved_sale(parsed, result, language: str) -> str:
     amount = format_money(parsed.amount, language)
-    qty = parsed.qty or 1
-    item = parsed.item or "saamaan"
+    qty = format_qty(parsed.qty)
+    item = (parsed.item or "saamaan").capitalize()
     unit = parsed.unit or ""
     if language == "en":
         return f"Sold {qty} {unit} {item} for {amount}. Saved."
@@ -42,8 +50,8 @@ def _saved_expense(parsed, language: str) -> str:
 
 
 def _saved_stock(parsed, language: str) -> str:
-    item = parsed.item or "saamaan"
-    qty = parsed.qty or 1
+    item = (parsed.item or "saamaan").capitalize()
+    qty = format_qty(parsed.qty)
     unit = parsed.unit or ""
     if language == "en":
         return f"Added {qty} {unit} {item} to stock."
@@ -77,6 +85,8 @@ def _query_balance_reply(customer: str, balance: float, language: str) -> str:
 
 
 def _query_stock_reply(item: str, qty: float, unit: str, language: str) -> str:
+    item = (item or "").capitalize()
+    qty = format_qty(qty)
     if language == "en":
         return f"{item}: {qty} {unit} left."
     return f"{item} {qty} {unit} bachi hai."

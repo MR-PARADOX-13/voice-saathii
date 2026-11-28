@@ -15,7 +15,7 @@ CURRENCY_WORDS = ["rupees", "rupaye", "rupay", "rupiya"]
 UNIT_MAP = {
     "kilogram": "kg", "kilo": "kg", "kg": "kg",
     "gram": "g", "gm": "g", "g": "g",
-    "litre": "litre", "liter": "litre", "ltr": "litre", "l": "litre",
+    "litre": "litre", "liter": "litre", "ltr": "litre",
     "packet": "packet", "pkt": "packet", "packets": "packet",
     "piece": "pcs", "pieces": "pcs", "pcs": "pcs", "nag": "pcs",
     "dozen": "dozen", "darjan": "dozen",
@@ -134,6 +134,10 @@ def normalize(text: str) -> str:
     s = _replace_words(s, {w: "rupaye" for w in CURRENCY_WORDS})
     s = re.sub(r"\brs\.?(?=\s|$)", "rupaye", s)
     s = _replace_words(s, UNIT_MAP)
+    # "l" is too common a word to blanket-replace; only treat it as a unit
+    # when a number sits right before it (e.g. "2 l").
+    # shortcut: doesn't catch "do l" (word-form numbers before l); upgrade if that shows up in real commands.
+    s = re.sub(r"\b(\d+(?:\.\d+)?)\s+l\b", r"\1 litre", s)
     s = _convert_number_words(s)
     s = re.sub(r"\s+", " ", s).strip()
     return s

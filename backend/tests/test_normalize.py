@@ -38,3 +38,9 @@ def test_devanagari_digits_and_words():
 
 def test_whitespace_and_case():
     assert normalize("  Cheeni   Becha  ") == "cheeni becha"
+
+
+def test_standalone_l_only_converts_after_a_number():
+    assert normalize("2 l doodh") == "2 litre doodh"
+    assert normalize("l ka matlab kya hai") == "l ka matlab kya hai"
+    assert normalize("cheeni l gaya") == "cheeni l gaya"
