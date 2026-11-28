@@ -1,0 +1,118 @@
+"""Spoken-reply templates per intent/status, in hinglish, hi and en."""
+from typing import Optional
+
+
+def format_money(amount: Optional[float], language: str) -> str:
+    if amount is None:
+        return "0"
+    value = int(round(amount))
+    s = str(abs(value))
+    if len(s) > 3:
+        last3 = s[-3:]
+        rest = s[:-3]
+        parts = []
+        while len(rest) > 2:
+            parts.insert(0, rest[-2:])
+            rest = rest[:-2]
+        if rest:
+            parts.insert(0, rest)
+        s = ",".join(parts) + "," + last3
+    sign = "-" if value < 0 else ""
+    return f"{sign}₹{s}"
+
+
+def _saved_sale(parsed, result, language: str) -> str:
+    amount = format_money(parsed.amount, language)
+    qty = parsed.qty or 1
+    item = parsed.item or "saamaan"
+    unit = parsed.unit or ""
+    if language == "en":
+        return f"Sold {qty} {unit} {item} for {amount}. Saved."
+    if language == "hi":
+        return f"{item} {qty} {unit}, {amount} ki bikri likh di."
+    return f"{item} {qty} {unit}, {amount} ki bikri likh di."
+
+
+def _saved_expense(parsed, language: str) -> str:
+    amount = format_money(parsed.amount, language)
+    category = parsed.category or "kharcha"
+    if language == "en":
+        return f"Recorded {category} expense of {amount}."
+    return f"{category} ka kharcha {amount} likh diya."
+
+
+def _saved_stock(parsed, language: str) -> str:
+    item = parsed.item or "saamaan"
+    qty = parsed.qty or 1
+    unit = parsed.unit or ""
+    if language == "en":
+        return f"Added {qty} {unit} {item} to stock."
+    return f"{item} {qty} {unit} stock mein add kar diya."
+
+
+def _saved_udhaar(parsed, language: str, given: bool) -> str:
+    amount = format_money(parsed.amount, language)
+    customer = parsed.customer or "customer"
+    verb_hi = "udhaar diya" if given else "se wasool kiya"
+    verb_en = "given on credit to" if given else "received from"
+    if language == "en":
+        return f"{amount} {verb_en} {customer}."
+    return f"{customer} ko {amount} {verb_hi}." if given else f"{customer} {verb_hi} {amount}."
+
+
+def _query_summary_reply(data: dict, language: str) -> str:
+    sales = format_money(data.get("sales_total"), language)
+    expenses = format_money(data.get("expenses_total"), language)
+    profit = format_money(data.get("profit"), language)
+    if language == "en":
+        return f"Today's sales {sales}, expenses {expenses}, profit {profit}."
+    return f"Aaj ki bikri {sales}, kharcha {expenses}, munafa {profit}."
+
+
+def _query_balance_reply(customer: str, balance: float, language: str) -> str:
+    amount = format_money(balance, language)
+    if language == "en":
+        return f"{customer} owes {amount}."
+    return f"{customer} ka {amount} baaki hai."
+
+
+def _query_stock_reply(item: str, qty: float, unit: str, language: str) -> str:
+    if language == "en":
+        return f"{item}: {qty} {unit} left."
+    return f"{item} {qty} {unit} bachi hai."
+
+
+def build_reply(intent: str, status: str, parsed, data: Optional[dict] = None) -> str:
+    language = parsed.language if parsed else "hinglish"
+    data = data or {}
+    if status == "failed":
+        return "Samajh nahi aaya. Try: '2 kilo cheeni 90 rupaye mein becha' ya 'aaj kitna kamaya'."
+    if status == "needs_confirmation":
+        missing = parsed.missing if parsed else []
+        if "amount" in missing:
+            return "Kitne rupaye ka?"
+        if "customer" in missing:
+            return "Kiske naam par likhu?"
+        if "qty" in missing:
+            return "Kitni quantity?"
+        if "item" in missing:
+            return "Kaunsa item?"
+        return "Thoda detail aur chahiye, confirm karo."
+
+    if intent == "add_sale":
+        return _saved_sale(parsed, data, language)
+    if intent == "add_expense":
+        return _saved_expense(parsed, language)
+    if intent == "add_stock":
+        return _saved_stock(parsed, language)
+    if intent == "give_udhaar":
+        return _saved_udhaar(parsed, language, given=True)
+    if intent == "receive_udhaar":
+        return _saved_udhaar(parsed, language, given=False)
+    if intent == "query_summary":
+        return _query_summary_reply(data, language)
+    if intent == "query_balance":
+        return _query_balance_reply(parsed.customer, data.get("balance", 0), language)
+    if intent == "query_stock":
+        return _query_stock_reply(parsed.item, data.get("stock_qty", 0), data.get("unit", ""), language)
+    return "Theek hai."
