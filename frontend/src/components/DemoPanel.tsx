@@ -41,7 +41,7 @@ export function DemoPanel({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="tap-min fixed bottom-40 left-4 z-30 flex items-center gap-2 rounded-(--radius-control) border border-rule bg-surface px-3 py-2 text-label shadow-[var(--shadow-card)] lg:hidden"
+        className="tap-min fixed bottom-56 left-4 z-30 flex items-center gap-2 rounded-(--radius-control) border border-rule bg-surface px-3 py-2 text-label shadow-[var(--shadow-card)] lg:hidden"
       >
         <Flask size={18} weight="bold" className="text-action" />
         Demo

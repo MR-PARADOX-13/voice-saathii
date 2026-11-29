@@ -57,7 +57,7 @@ export function AppLayout() {
   return (
     <div className="flex min-h-dvh bg-bg text-text">
       <SideNav shopName={shopName} onOpenDemo={showDemo ? () => setDemoOpen(true) : undefined} />
-      <div className="flex min-h-dvh flex-1 flex-col">
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 lg:px-8" style={{ paddingBottom: overlayHeight }}>
           <PageHeader shopName={shopName} actionsRef={setHeaderActions} />
           <RouteErrorBoundary key={pathname}>

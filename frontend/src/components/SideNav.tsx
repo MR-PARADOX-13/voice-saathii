@@ -28,7 +28,7 @@ function SecondaryLink({ to, label, icon: Icon }: { to: string; label: string; i
 
 export function SideNav({ shopName, onOpenDemo }: { shopName: string; onOpenDemo?: () => void }) {
   return (
-    <nav aria-label="Main" className="hidden w-56 shrink-0 flex-col border-r border-rule bg-bg px-3 py-4 lg:flex">
+    <nav aria-label="Main" className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col overflow-y-auto border-r border-rule bg-bg px-3 py-4 lg:flex">
       <div className="mb-6 flex items-center gap-3 rounded-(--radius-panel) bg-linear-to-b from-action to-action-hover px-3 py-3 text-action-foreground shadow-[var(--shadow-card)]">
         <Storefront size={32} weight="duotone" className="shrink-0" aria-hidden />
         <span className="text-body leading-tight font-bold">{shopName}</span>
