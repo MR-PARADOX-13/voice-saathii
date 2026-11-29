@@ -5,6 +5,7 @@ from psycopg import errors
 from app.db import get_pool
 from app.deps import CurrentShop, get_current_shop
 from app.models import ProductIn, ProductOut, ProductPatch, StockChangeIn
+from app.services.executor import log_audit
 
 router = APIRouter(prefix="/api/products", tags=["products"])
 
@@ -51,6 +52,7 @@ def create_product(body: ProductIn, shop: CurrentShop = Depends(get_current_shop
                 status_code=409,
                 detail={"error": "product_exists", "message": "A product with this name already exists."},
             )
+        log_audit(conn, shop.shop_id, "create", "products", str(row[0]), "manual", {"name": body.name})
     return _row_to_out(row)
 
 
@@ -73,8 +75,9 @@ def patch_product(product_id: str, body: ProductPatch, shop: CurrentShop = Depen
                 status_code=409,
                 detail={"error": "product_exists", "message": "A product with this name already exists."},
             )
-    if not row:
-        raise HTTPException(status_code=404, detail={"error": "not_found", "message": "Product not found."})
+        if not row:
+            raise HTTPException(status_code=404, detail={"error": "not_found", "message": "Product not found."})
+        log_audit(conn, shop.shop_id, "update", "products", product_id, "manual", fields)
     return _row_to_out(row)
 
 
@@ -86,6 +89,7 @@ def adjust_stock(product_id: str, body: StockChangeIn, shop: CurrentShop = Depen
             "returning id, name, unit, stock_qty, cost_price, sell_price, low_stock_at, created_at",
             (body.qty_change, product_id, shop.shop_id),
         ).fetchone()
-    if not row:
-        raise HTTPException(status_code=404, detail={"error": "not_found", "message": "Product not found."})
+        if not row:
+            raise HTTPException(status_code=404, detail={"error": "not_found", "message": "Product not found."})
+        log_audit(conn, shop.shop_id, "stock_add", "products", product_id, "manual", {"qty_change": body.qty_change})
     return _row_to_out(row)

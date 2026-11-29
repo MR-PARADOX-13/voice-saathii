@@ -7,7 +7,23 @@ intent to one of these helpers, for use by the voice pipeline.
 """
 from typing import Any, Optional
 
+from psycopg.types.json import Jsonb
+
 from app.models import ParsedCommand
+
+
+def log_audit(
+    conn, shop_id: str, action: str, table_name: str, record_id: Optional[str], source: str,
+    payload: Optional[dict] = None,
+) -> None:
+    """Uniform mutation trail regardless of origin (voice or manual REST
+    call). Separate from voice_logs, which stays the voice-command-specific
+    trail (raw text, parsed fields, confidence)."""
+    conn.execute(
+        "insert into audit_logs (shop_id, action, table_name, record_id, source, payload) "
+        "values (%s, %s, %s, %s, %s, %s)",
+        (shop_id, action, table_name, record_id, source, Jsonb(payload) if payload is not None else None),
+    )
 
 
 def customer_belongs_to_shop(conn, shop_id: str, customer_id: str) -> bool:
@@ -84,10 +100,12 @@ def insert_sale(
             (shop_id, customer_id, total, sale_id, source),
         )
 
+    log_audit(conn, shop_id, "create", "sales", str(sale_id), source,
+              {"item_name": item_name, "qty": qty, "total": total, "payment_mode": payment_mode})
     return {"id": str(sale_id), "warning": warning}
 
 
-def delete_sale(conn, shop_id: str, sale_id: str) -> bool:
+def delete_sale(conn, shop_id: str, sale_id: str, source: str = "manual") -> bool:
     row = conn.execute(
         "select product_id, qty from sales where id = %s and shop_id = %s", (sale_id, shop_id)
     ).fetchone()
@@ -97,6 +115,7 @@ def delete_sale(conn, shop_id: str, sale_id: str) -> bool:
     if product_id:
         conn.execute("update products set stock_qty = stock_qty + %s where id = %s", (qty, product_id))
     conn.execute("delete from sales where id = %s and shop_id = %s", (sale_id, shop_id))
+    log_audit(conn, shop_id, "delete", "sales", sale_id, source)
     return True
 
 
@@ -106,12 +125,17 @@ def insert_expense(conn, shop_id: str, category: str, amount: float, note: Optio
         "returning id",
         (shop_id, category, amount, note, source),
     ).fetchone()
-    return str(row[0])
+    expense_id = str(row[0])
+    log_audit(conn, shop_id, "create", "expenses", expense_id, source, {"category": category, "amount": amount})
+    return expense_id
 
 
-def delete_expense(conn, shop_id: str, expense_id: str) -> bool:
+def delete_expense(conn, shop_id: str, expense_id: str, source: str = "manual") -> bool:
     cur = conn.execute("delete from expenses where id = %s and shop_id = %s", (expense_id, shop_id))
-    return cur.rowcount > 0
+    if cur.rowcount > 0:
+        log_audit(conn, shop_id, "delete", "expenses", expense_id, source)
+        return True
+    return False
 
 
 def insert_udhaar(
@@ -122,18 +146,22 @@ def insert_udhaar(
         "values (%s, %s, %s, %s, %s, %s) returning id",
         (shop_id, customer_id, kind, amount, note, source),
     ).fetchone()
-    return str(row[0])
+    entry_id = str(row[0])
+    log_audit(conn, shop_id, "create", "udhaar_entries", entry_id, source, {"kind": kind, "amount": amount})
+    return entry_id
 
 
 def create_product(
-    conn, shop_id: str, name: str, unit: str, cost_price: Optional[float], stock_qty: float
+    conn, shop_id: str, name: str, unit: str, cost_price: Optional[float], stock_qty: float, source: str = "voice",
 ) -> str:
     row = conn.execute(
         "insert into products (shop_id, name, unit, stock_qty, cost_price) "
         "values (%s, %s, %s, %s, %s) returning id",
         (shop_id, name.title(), unit, stock_qty, cost_price),
     ).fetchone()
-    return str(row[0])
+    product_id = str(row[0])
+    log_audit(conn, shop_id, "create", "products", product_id, source, {"name": name, "stock_qty": stock_qty})
+    return product_id
 
 
 def run_intent(conn, shop_id: str, parsed: ParsedCommand) -> dict[str, Any]:
@@ -155,7 +183,10 @@ def run_intent(conn, shop_id: str, parsed: ParsedCommand) -> dict[str, Any]:
             conn, shop_id, parsed.item, qty, unit, unit_price, total,
             parsed.payment_mode or "cash", customer_id, product["id"] if product else None, "voice",
         )
-        return {"table": "sales", "ids": [result["id"]], "warning": result["warning"]}
+        return {
+            "table": "sales", "ids": [result["id"]], "warning": result["warning"],
+            "total": total, "unit_price": unit_price,
+        }
 
     if parsed.intent == "add_expense":
         expense_id = insert_expense(conn, shop_id, parsed.category or "other", parsed.amount, None, "voice")
@@ -168,6 +199,7 @@ def run_intent(conn, shop_id: str, parsed: ParsedCommand) -> dict[str, Any]:
             conn.execute(
                 "update products set stock_qty = stock_qty + %s where id = %s", (qty, product["id"])
             )
+            log_audit(conn, shop_id, "stock_add", "products", product["id"], "voice", {"qty": qty})
             return {"table": "products", "ids": [product["id"]]}
         unit = parsed.unit or "pcs"
         cost_price = round(parsed.amount / qty, 2) if parsed.amount and qty else None
@@ -180,6 +212,21 @@ def run_intent(conn, shop_id: str, parsed: ParsedCommand) -> dict[str, Any]:
         entry_id = insert_udhaar(conn, shop_id, customer_id, kind, parsed.amount, None, "voice")
         return {"table": "udhaar_entries", "ids": [entry_id]}
 
+    if parsed.intent == "set_stock_target":
+        # The parser already refuses to reach here without a resolved,
+        # already-tracked product (see parser.py) - "set the target" for
+        # something not in the catalog isn't a meaningful operation.
+        product = find_product(conn, shop_id, parsed.item) if parsed.item else None
+        if not product:
+            raise ValueError("set_stock_target needs an existing product")
+        target = parsed.qty
+        previous = product["stock_qty"]
+        delta = round(target - previous, 3)
+        conn.execute("update products set stock_qty = %s where id = %s", (target, product["id"]))
+        log_audit(conn, shop_id, "stock_set", "products", product["id"], "voice",
+                  {"target": target, "previous": previous, "delta": delta})
+        return {"table": "products", "ids": [product["id"]], "target": target, "previous": previous, "delta": delta}
+
     raise ValueError(f"intent {parsed.intent!r} has no mutation")
 
 
@@ -188,15 +235,22 @@ def undo(conn, shop_id: str, created_ref: dict[str, Any]) -> None:
     ids = created_ref["ids"]
     if table == "sales":
         for sale_id in ids:
-            delete_sale(conn, shop_id, sale_id)
+            delete_sale(conn, shop_id, sale_id, source="undo")
     elif table == "expenses":
         for expense_id in ids:
-            delete_expense(conn, shop_id, expense_id)
+            delete_expense(conn, shop_id, expense_id, source="undo")
     elif table == "udhaar_entries":
         for entry_id in ids:
             conn.execute("delete from udhaar_entries where id = %s and shop_id = %s", (entry_id, shop_id))
+            log_audit(conn, shop_id, "delete", "udhaar_entries", entry_id, "undo")
     elif table == "products":
-        # add_stock undo: we don't know the exact qty delta reliably once more
-        # changes may have happened, so undo for stock is intentionally a no-op
-        # beyond marking the log as undone (handled by the caller).
+        if "previous" in created_ref and ids:
+            conn.execute("update products set stock_qty = %s where id = %s", (created_ref["previous"], ids[0]))
+            log_audit(conn, shop_id, "undo_stock_set", "products", ids[0], "undo",
+                      {"restored_to": created_ref["previous"]})
+        # Otherwise this is add_stock's relative add: we don't know the exact
+        # qty delta reliably once more changes may have happened, so undo for
+        # that case is intentionally a no-op beyond marking the log undone
+        # (handled by the caller). set_stock_target above is exact, since its
+        # created_ref carries the stock level from right before the change.
         pass

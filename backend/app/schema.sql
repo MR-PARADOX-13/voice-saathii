@@ -83,6 +83,43 @@ create table if not exists udhaar_entries (
 );
 create index if not exists udhaar_shop_created_idx on udhaar_entries (shop_id, created_at);
 
+-- Learned spelling/transliteration variants ("sharma ji" -> the customer
+-- actually named "Sharma"), so a name resolve.py once had to ask about gets
+-- recognized immediately next time. Looked up today; nothing writes to these
+-- yet - a "teach this spelling" step is a deliberately deferred follow-up.
+create table if not exists product_aliases (
+    id uuid primary key default gen_random_uuid(),
+    shop_id uuid not null references shops(id) on delete cascade,
+    product_id uuid not null references products(id) on delete cascade,
+    alias text not null,
+    created_at timestamptz not null default now()
+);
+create unique index if not exists product_aliases_shop_alias_uq on product_aliases (shop_id, lower(alias));
+
+create table if not exists customer_aliases (
+    id uuid primary key default gen_random_uuid(),
+    shop_id uuid not null references shops(id) on delete cascade,
+    customer_id uuid not null references customers(id) on delete cascade,
+    alias text not null,
+    created_at timestamptz not null default now()
+);
+create unique index if not exists customer_aliases_shop_alias_uq on customer_aliases (shop_id, lower(alias));
+
+-- Uniform ledger-level trail for every mutation regardless of origin (voice
+-- or manual REST call); voice_logs stays the voice-command-specific trail
+-- (raw text, parsed fields, confidence) and is unaffected by this table.
+create table if not exists audit_logs (
+    id uuid primary key default gen_random_uuid(),
+    shop_id uuid not null references shops(id) on delete cascade,
+    action text not null,
+    table_name text not null,
+    record_id uuid,
+    source text not null default 'manual',
+    payload jsonb,
+    created_at timestamptz not null default now()
+);
+create index if not exists audit_logs_shop_created_idx on audit_logs (shop_id, created_at);
+
 create table if not exists voice_logs (
     id uuid primary key default gen_random_uuid(),
     shop_id uuid not null references shops(id) on delete cascade,

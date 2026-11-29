@@ -12,6 +12,7 @@ from app.nlp.parser import compute_missing, parse_command
 from app.services import calculations
 from app.services.executor import run_intent, undo as undo_created_ref
 from app.services.replies import build_reply
+from app.services.resolve import learn_customer_alias, learn_product_alias
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
 
@@ -30,6 +31,36 @@ def _known_catalog(conn, shop_id: str) -> tuple[list[str], list[dict]]:
         ).fetchall()
     ]
     return customers, products
+
+
+def _known_aliases(conn, shop_id: str) -> tuple[dict[str, str], dict[str, str]]:
+    customer_aliases = {
+        r[0].lower(): r[1] for r in conn.execute(
+            "select a.alias, c.name from customer_aliases a join customers c on c.id = a.customer_id "
+            "where a.shop_id = %s", (shop_id,),
+        ).fetchall()
+    }
+    product_aliases = {
+        r[0].lower(): r[1] for r in conn.execute(
+            "select a.alias, p.name from product_aliases a join products p on p.id = a.product_id "
+            "where a.shop_id = %s", (shop_id,),
+        ).fetchall()
+    }
+    return customer_aliases, product_aliases
+
+
+DUPLICATE_WINDOW_SECONDS = 5
+
+
+def _recent_duplicate(conn, shop_id: str, raw_text: str) -> Optional[tuple]:
+    """A 'saved' voice log for the exact same text in the last few seconds -
+    almost certainly a double-tap or a network retry, not a second real sale."""
+    return conn.execute(
+        "select id, created_ref from voice_logs where shop_id = %s and status = 'saved' "
+        "and raw_text = %s and created_at > now() - interval '1 second' * %s "
+        "order by created_at desc limit 1",
+        (shop_id, raw_text, DUPLICATE_WINDOW_SECONDS),
+    ).fetchone()
 
 
 def _insert_voice_log(conn, shop_id: str, raw_text: str, normalized: str, parsed: ParsedCommand,
@@ -71,7 +102,8 @@ def voice_command(body: VoiceCommandIn, shop: CurrentShop = Depends(get_current_
     pool = get_pool()
     with pool.connection() as conn:
         customers, products = _known_catalog(conn, shop.shop_id)
-        parsed = parse_command(body.text, customers, products, language)
+        customer_aliases, product_aliases = _known_aliases(conn, shop.shop_id)
+        parsed = parse_command(body.text, customers, products, language, customer_aliases, product_aliases)
 
         if body.dry_run:
             log_id = _insert_voice_log(conn, shop.shop_id, body.text, body.text, parsed, "query", None)
@@ -98,6 +130,18 @@ def voice_command(body: VoiceCommandIn, shop: CurrentShop = Depends(get_current_
             reply = build_reply(parsed.intent, "query", parsed, data)
             return VoiceCommandOut(status="query", log_id=log_id, parsed=parsed, result=data,
                                     reply_text=reply, speak=True)
+
+        dup = _recent_duplicate(conn, shop.shop_id, body.text)
+        if dup:
+            dup_log_id, created_ref = dup
+            created_ref = dict(created_ref)
+            warning = created_ref.pop("warning", None)
+            reply = build_reply(parsed.intent, "saved", parsed, created_ref)
+            return VoiceCommandOut(
+                status="saved", log_id=str(dup_log_id), parsed=parsed,
+                result={"table": created_ref["table"], "id": created_ref["ids"][0]},
+                reply_text=reply, speak=True, warning=warning,
+            )
 
         with conn.transaction():
             created_ref = run_intent(conn, shop.shop_id, parsed)
@@ -131,6 +175,19 @@ def voice_confirm(body: VoiceConfirmIn, shop: CurrentShop = Depends(get_current_
             parsed_dict.update(body.overrides)
         parsed_dict["missing"] = []
         parsed = ParsedCommand(**parsed_dict)
+
+        # A human just said what an ambiguous raw name actually resolves to -
+        # learn it so the same spelling/honorific doesn't get asked about
+        # again. Only when the override actually changed it to a different
+        # name: if it's unchanged, the human meant the raw text literally
+        # (e.g. a genuinely new customer), and there's nothing to alias.
+        ambiguous = parsed.ambiguous or {}
+        cust_raw = ambiguous.get("customer", {}).get("raw")
+        if cust_raw and parsed.customer and parsed.customer != cust_raw:
+            learn_customer_alias(conn, shop.shop_id, cust_raw, parsed.customer)
+        item_raw = ambiguous.get("item", {}).get("raw")
+        if item_raw and parsed.item and parsed.item != item_raw:
+            learn_product_alias(conn, shop.shop_id, item_raw, parsed.item)
 
         product_match = None
         if parsed.item:

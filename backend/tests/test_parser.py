@@ -109,3 +109,44 @@ def test_demo_12_receive_udhaar_dedh_sau():
 def test_unknown_phrases(text):
     p = parse(text)
     assert p.intent == "unknown" or p.confidence < 0.55
+
+
+def test_customer_near_match_asks_instead_of_creating_a_new_one():
+    # "Rakesh" is close to "Ramesh" but not close enough to assume - the
+    # parser must flag it for confirmation, never silently invent a new
+    # customer or silently pick the near-match.
+    p = parse("Rakesh ko 200 udhaar diya")
+    assert p.customer is None
+    assert "customer" in p.missing
+    assert p.ambiguous == {"customer": {"raw": "Rakesh", "candidates": ["Ramesh"]}}
+
+
+def test_customer_typo_still_resolves_without_asking():
+    p = parse("Ramsh ko 200 udhaar diya")
+    assert p.customer == "Ramesh"
+    assert "customer" not in p.missing
+
+
+def test_known_alias_resolves_customer_without_asking():
+    p = parse_command(
+        "Sharma ji ko 200 udhaar diya", CUSTOMERS, PRODUCTS,
+        customer_aliases={"sharma": "Ramesh"},
+    )
+    assert p.customer == "Ramesh"
+    assert "customer" not in p.missing
+
+
+def test_set_stock_target_reads_the_target_level_not_a_delta():
+    p = parse("cheeni ka stock 200 kilo hona chahiye")
+    assert p.intent == "set_stock_target"
+    assert p.item == "cheeni"
+    assert p.qty == 200.0 and p.unit == "kg"
+    assert p.missing == []
+
+
+def test_set_stock_target_unmatched_item_asks_instead_of_creating_one():
+    # Nothing in the catalog is close to this - setting a target stock level
+    # for an item that doesn't exist isn't a meaningful operation.
+    p = parse("zeldaflakes ka stock 50 kilo hona chahiye")
+    assert p.intent == "set_stock_target"
+    assert "item" in p.missing

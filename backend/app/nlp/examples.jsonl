@@ -320,3 +320,87 @@
 {"text": "Priya ko 2 litre tel udhaar pe diya 300 rupaye", "intent": "add_sale"}
 {"text": "Ramesh ko 1 kilo cheeni udhaar pe diya 45 rupaye", "intent": "add_sale"}
 {"text": "Suresh ko 2 packet maggi udhaar pe diya 28 rupaye", "intent": "add_sale"}
+{"text": "cheeni khatam ho gayi hai", "intent": "query_stock"}
+{"text": "chai patti khatam ho gayi", "intent": "query_stock"}
+{"text": "maggi bik gaya kya", "intent": "query_stock"}
+{"text": "aata bacha hai kya", "intent": "query_stock"}
+{"text": "doodh khatam hai kya", "intent": "query_stock"}
+{"text": "tel kam bacha hai kya", "intent": "query_stock"}
+{"text": "anda kitne bache hain", "intent": "query_stock"}
+{"text": "chawal ka stock dekho", "intent": "query_stock"}
+{"text": "10 anda aaye stock mein", "intent": "add_stock"}
+{"text": "6 maggi aaya naya stock", "intent": "add_stock"}
+{"text": "anda khatam ho gaya tha naya le aaya 30 pcs", "intent": "add_stock"}
+{"text": "tel ka naya dabba aaya 15 litre", "intent": "add_stock"}
+{"text": "cheeni ka bora aaya 50 kilo", "intent": "add_stock"}
+{"text": "20 packet biscuit stock mein daalo", "intent": "add_stock"}
+{"text": "chawal ki bori aayi 25 kilo", "intent": "add_stock"}
+{"text": "doodh ke 10 packet naye aaye", "intent": "add_stock"}
+{"text": "6 maggi becha", "intent": "add_sale"}
+{"text": "10 anda becha", "intent": "add_sale"}
+{"text": "3 packet biscuit becha cash mein", "intent": "add_sale"}
+{"text": "Sharma ji ko 2 kilo cheeni becha udhaar pe", "intent": "add_sale"}
+{"text": "Verma bhai ko ek dozen anda becha", "intent": "add_sale"}
+{"text": "do anda becha cash mein", "intent": "add_sale"}
+{"text": "teen chawal ka packet becha", "intent": "add_sale"}
+{"text": "paanch anda becha customer ko", "intent": "add_sale"}
+{"text": "Sharma ji ko 500 udhaar diye", "intent": "give_udhaar"}
+{"text": "Verma bhai ko 300 rupaye udhaar diya", "intent": "give_udhaar"}
+{"text": "Gupta sahab ko 1000 rupaye udhaar de diya", "intent": "give_udhaar"}
+{"text": "Mishra ji ko khaate mein likh diya 250 rupaye", "intent": "give_udhaar"}
+{"text": "Yadav bhai ko 400 rupaye baaki pe diya", "intent": "give_udhaar"}
+{"text": "Singh sahab ko 600 udhaar diya hai", "intent": "give_udhaar"}
+{"text": "Kumar ji ka hisaab likha 700 rupaye", "intent": "give_udhaar"}
+{"text": "Sharma ji ko paise udhaar diye 200 rupaye", "intent": "give_udhaar"}
+{"text": "Sharma ji ne 500 rupaye wapas diye", "intent": "receive_udhaar"}
+{"text": "Verma bhai ne 300 wapas kar diye", "intent": "receive_udhaar"}
+{"text": "Gupta sahab se 1000 rupaye mile", "intent": "receive_udhaar"}
+{"text": "Mishra ji ne apna udhaar chuka diya 250 rupaye", "intent": "receive_udhaar"}
+{"text": "Yadav bhai se 400 rupaye wasool hue", "intent": "receive_udhaar"}
+{"text": "Singh sahab ne paise wapas diye 600 rupaye", "intent": "receive_udhaar"}
+{"text": "Kumar ji se 700 rupaye mile udhaar ke", "intent": "receive_udhaar"}
+{"text": "Sharma ji ne udhaar chukta kiya 200 rupaye", "intent": "receive_udhaar"}
+{"text": "Sharma ji ka kitna baaki hai", "intent": "query_balance"}
+{"text": "Verma bhai ka udhaar kitna hai", "intent": "query_balance"}
+{"text": "Gupta sahab ka hisaab batao", "intent": "query_balance"}
+{"text": "Mishra ji se kitna lena hai", "intent": "query_balance"}
+{"text": "Yadav bhai ka kitna due hai", "intent": "query_balance"}
+{"text": "Singh sahab ka khata kitna hai", "intent": "query_balance"}
+{"text": "Kumar ji ke naam kitna likha hai", "intent": "query_balance"}
+{"text": "Sharma ji ka balance check karo", "intent": "query_balance"}
+{"text": "mazdoor ko 500 rupaye diye kaam ke", "intent": "add_expense"}
+{"text": "dukaan ka paani ka bill bhara 300 rupaye", "intent": "add_expense"}
+{"text": "courier ka kharcha hua 150 rupaye", "intent": "add_expense"}
+{"text": "dukaan ki safai karwai 250 rupaye mein", "intent": "add_expense"}
+{"text": "generator ka diesel bharaya 400 rupaye", "intent": "add_expense"}
+{"text": "phone recharge karaya 200 rupaye ka", "intent": "add_expense"}
+{"text": "packing material kharida 350 rupaye ka", "intent": "add_expense"}
+{"text": "dukaan ka tax bhara 1000 rupaye", "intent": "add_expense"}
+{"text": "is hafte ka hisaab batao", "intent": "query_summary"}
+{"text": "mahine ka profit kitna hai", "intent": "query_summary"}
+{"text": "aaj kitna udhaar diya", "intent": "query_summary"}
+{"text": "aaj kitna udhaar wasool hua", "intent": "query_summary"}
+{"text": "aaj ka cash kitna hai", "intent": "query_summary"}
+{"text": "aaj upi se kitna aaya", "intent": "query_summary"}
+{"text": "aaj kitne customer aaye", "intent": "query_summary"}
+{"text": "is mahine kitna kamaya", "intent": "query_summary"}
+{"text": "kal kya plan hai", "intent": "unknown"}
+{"text": "tum sach mein samajhte ho", "intent": "unknown"}
+{"text": "ek chutkula sunao", "intent": "unknown"}
+{"text": "aaj ka panchang batao", "intent": "unknown"}
+{"text": "kya tum ai ho", "intent": "unknown"}
+{"text": "mujhe bhookh lagi hai", "intent": "unknown"}
+{"text": "chalo ghar chalte hain", "intent": "unknown"}
+{"text": "tum kitne saal ke ho", "intent": "unknown"}
+{"text": "cheeni ka stock 200 kilo hona chahiye", "intent": "set_stock_target"}
+{"text": "chawal 100 kilo hona chahiye stock mein", "intent": "set_stock_target"}
+{"text": "maggi ka stock 30 packet hona chahiye", "intent": "set_stock_target"}
+{"text": "doodh 50 packet hona chahiye", "intent": "set_stock_target"}
+{"text": "aata ka stock 80 kilo hona chahiye", "intent": "set_stock_target"}
+{"text": "tel 40 litre hona chahiye stock mein", "intent": "set_stock_target"}
+{"text": "anda 100 pcs hona chahiye", "intent": "set_stock_target"}
+{"text": "chai patti ka stock 20 packet hona chahiye", "intent": "set_stock_target"}
+{"text": "cheeni ka target stock 200 kilo hai", "intent": "set_stock_target"}
+{"text": "aata ka stock 60 kilo tak lao", "intent": "set_stock_target"}
+{"text": "maggi stock 40 packet hona chahiye", "intent": "set_stock_target"}
+{"text": "tel ka stock 30 litre hona chahiye", "intent": "set_stock_target"}

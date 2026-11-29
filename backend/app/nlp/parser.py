@@ -4,6 +4,7 @@ from typing import Optional
 from app.models import ParsedCommand
 from app.nlp import entities
 from app.nlp.intent import predict_raw
+from app.services.resolve import resolve_entity
 
 
 def compute_missing(
@@ -26,7 +27,7 @@ def compute_missing(
     elif intent == "add_expense":
         if amount is None:
             missing.append("amount")
-    elif intent == "add_stock":
+    elif intent in ("add_stock", "set_stock_target"):
         if not item:
             missing.append("item")
         if qty is None:
@@ -50,39 +51,59 @@ def parse_command(
     known_customers: list[str],
     known_products: list[dict],
     language: str = "hinglish",
+    customer_aliases: Optional[dict[str, str]] = None,
+    product_aliases: Optional[dict[str, str]] = None,
 ) -> ParsedCommand:
     intent, confidence, normalized = predict_raw(text)
     tokens = normalized.split(" ") if normalized else []
 
-    qty, unit = entities.extract_qty_unit(tokens)
-    amount = entities.extract_amount(tokens)
+    qty, unit, qty_token_index = entities.extract_qty_unit(tokens, intent)
+    amount = entities.extract_amount(tokens, exclude_index=qty_token_index)
     customer_raw = entities.extract_customer_raw(tokens)
     payment_mode = entities.extract_payment_mode(normalized)
     category = entities.extract_category(normalized) if intent == "add_expense" else None
 
+    ambiguous: dict[str, dict] = {}
+
     customer: Optional[str] = None
     if customer_raw:
-        customer_names = [c for c in known_customers]
-        matched = entities.fuzzy_match(customer_raw.title(), customer_names, threshold=85)
-        customer = matched or customer_raw.title()
+        customer_title = customer_raw.title()
+        res = resolve_entity(customer_title, known_customers, customer_aliases)
+        if res.status == "known":
+            customer = res.name
+        elif res.status == "ambiguous":
+            ambiguous["customer"] = {"raw": customer_title, "candidates": res.candidates}
+        else:
+            customer = customer_title
 
     item: Optional[str] = None
     product_match: Optional[dict] = None
-    if intent in ("add_sale", "add_stock", "query_stock"):
+    if intent in ("add_sale", "add_stock", "query_stock", "set_stock_target"):
         item_raw = entities.extract_item_raw(tokens, customer_raw)
         if item_raw:
             item_raw = entities.ENGLISH_ITEM_ALIASES.get(item_raw, item_raw)
             product_names = [p["name"] for p in known_products]
-            matched_name = entities.fuzzy_match(item_raw, product_names, threshold=80)
-            if matched_name:
-                item = matched_name
-                product_match = next(p for p in known_products if p["name"] == matched_name)
+            res = resolve_entity(item_raw, product_names, product_aliases, auto_accept=80)
+            if res.status == "known":
+                item = res.name
+                product_match = next(p for p in known_products if p["name"] == res.name)
                 unit = unit or product_match.get("unit")
+            elif res.status == "ambiguous":
+                ambiguous["item"] = {"raw": item_raw, "candidates": res.candidates}
+                item = item_raw
             else:
                 item = item_raw
 
     has_known_sell_price = product_match is not None and product_match.get("sell_price") is not None
     missing = compute_missing(intent, item, qty, amount, customer, payment_mode, has_known_sell_price)
+    for field_name in ("customer", "item"):
+        if field_name in ambiguous and field_name not in missing:
+            missing.append(field_name)
+    # "Set X's stock to Y" only means something for a product already being
+    # tracked - a name with no catalog match isn't "missing" in the generic
+    # sense (it has text), but it can't be acted on, so ask rather than guess.
+    if intent == "set_stock_target" and product_match is None and "item" not in missing:
+        missing.append("item")
 
     unit_price = None
     if amount is not None and qty and qty > 0 and intent == "add_sale":
@@ -100,5 +121,6 @@ def parse_command(
         payment_mode=payment_mode,
         category=category,
         missing=missing,
+        ambiguous=ambiguous or None,
         language=language,
     )
