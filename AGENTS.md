@@ -22,6 +22,7 @@ VoiceSaathi AI: voice-first bookkeeping web app for Indian kirana shopkeepers. H
 - Copy component source into `src/components/ui/`, restyle to `styles/tokens.css`, add a top comment `// Source: <library> <component>`, respect its licence.
 - Fonts via `@fontsource`. Commit `package-lock.json`. The build must pass with `npm ci && npm run build`.
 - Design: Wispr Flow-inspired (spirit only, no assets/copy/logos). Respect `prefers-reduced-motion`; WCAG AA; 48 px tap targets; works at 360 px.
+- If you work in OpenCode instead of Claude Code: https://github.com/alvinunreal/oh-my-opencode-slim gives a lean multi-agent setup (auto-delegates tasks across models). Optional, your own environment only — not part of this repo's build.
 
 ## Before saying "done"
 - `cd frontend && npm run build` passes, no TS errors.
