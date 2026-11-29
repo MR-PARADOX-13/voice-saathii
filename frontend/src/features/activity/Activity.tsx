@@ -1,5 +1,4 @@
 import { useOutletContext } from 'react-router-dom'
-import { ClockCounterClockwise } from '@phosphor-icons/react'
 import type { ShellContext } from '@/components/AppLayout'
 import { Button } from '@/components/Button'
 import { Skeleton } from '@/components/Skeleton'
@@ -13,6 +12,37 @@ const STATUS_TONE: Record<string, string> = {
   query: 'text-text-secondary',
   failed: 'text-owed',
   undone: 'text-text-muted',
+}
+
+const STATUS_DOT: Record<string, string> = {
+  saved: 'bg-received',
+  needs_confirmation: 'bg-warning',
+  query: 'bg-text-muted',
+  failed: 'bg-owed',
+  undone: 'bg-text-muted',
+}
+
+/** A small hand-rolled illustration (no image asset/dependency) for the
+ * empty state - a clock and a notepad, in the app's own warm palette. */
+function EmptyActivityIllustration() {
+  return (
+    <svg width="160" height="160" viewBox="0 0 96 96" aria-hidden>
+      <circle cx="48" cy="48" r="44" fill="var(--color-warning-soft)" />
+      <rect x="30" y="34" width="26" height="34" rx="3" fill="var(--color-surface)" stroke="var(--color-rule)" strokeWidth="1.5" />
+      <path d="M36 42h14M36 48h14M36 54h9" stroke="var(--color-rule)" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="62" cy="56" r="16" fill="var(--color-action)" stroke="var(--color-surface)" strokeWidth="2.5" />
+      <path d="M62 48v8l6 4" stroke="var(--color-action-foreground)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </svg>
+  )
+}
+
+const RELATIVE = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+
+function timeAgo(iso: string): string {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  if (minutes < 60) return RELATIVE.format(-minutes, 'minute')
+  if (minutes < 60 * 24) return RELATIVE.format(-Math.round(minutes / 60), 'hour')
+  return RELATIVE.format(-Math.round(minutes / 1440), 'day')
 }
 
 export function Activity() {
@@ -36,30 +66,47 @@ export function Activity() {
     )
   }
 
-  return (
-    <div className="flex flex-col gap-4 pt-4">
-      <h1 className="text-title font-medium">Activity</h1>
+  const today = new Date().toDateString()
+  const savedToday = history.filter((l) => l.status === 'saved' && new Date(l.created_at).toDateString() === today).length
 
-      {history.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-(--radius-panel) border border-dashed border-rule py-12 text-center">
-          <ClockCounterClockwise size={32} weight="bold" className="text-text-muted" />
-          <p className="text-body text-text-secondary">Nothing run yet</p>
-        </div>
-      ) : (
-        <div className="flex flex-col">
+  return (
+    <div className="grid gap-6 pb-2 lg:grid-cols-2">
+      <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+        <EmptyActivityIllustration />
+        <p className="text-body font-medium text-text">
+          {savedToday === 0 ? 'No transactions done today' : `${savedToday} transaction${savedToday === 1 ? '' : 's'} saved today`}
+        </p>
+        {history.length === 0 && <p className="text-caption text-text-muted">What you say or type will show up here.</p>}
+      </div>
+
+      {history.length > 0 && (
+        <div className="relative flex flex-col gap-3 pl-6">
+          <div className="absolute top-2 bottom-2 left-[5px] w-px bg-rule" aria-hidden />
           {history.map((log, i) => (
-            <div key={log.id} className="flex items-center justify-between gap-3 border-b border-rule py-2.5 last:border-0">
+            <div
+              key={log.id}
+              className="relative flex items-center justify-between gap-3 rounded-(--radius-panel) border border-rule bg-surface px-4 py-3 shadow-[var(--shadow-card)]"
+            >
+              <span
+                className={`absolute top-1/2 -left-6 size-2.5 -translate-y-1/2 rounded-full ring-4 ring-bg ${STATUS_DOT[log.status ?? ''] ?? 'bg-text-muted'}`}
+                aria-hidden
+              />
               <div className="flex min-w-0 flex-col">
-                <span className="truncate text-label">{log.raw_text}</span>
-                <span className="text-caption text-text-muted">{new Date(log.created_at).toLocaleString('en-IN')}</span>
+                <span className="truncate text-body font-medium">{log.raw_text}</span>
+                <span className="text-caption text-text-secondary">
+                  {timeAgo(log.created_at)}
+                  <span className={`pl-2 ${STATUS_TONE[log.status ?? ''] ?? 'text-text-muted'}`}>{log.status}</span>
+                </span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className={`text-caption ${STATUS_TONE[log.status ?? ''] ?? 'text-text-muted'}`}>{log.status}</span>
                 {i === 0 && log.status === 'saved' && (
                   <Button variant="ghost" size="sm" onClick={undoMostRecent}>
                     Undo
                   </Button>
                 )}
+                <span className="rounded-full bg-text-secondary px-2.5 py-0.5 text-caption text-surface tabular-nums">
+                  {new Date(log.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
+                </span>
               </div>
             </div>
           ))}

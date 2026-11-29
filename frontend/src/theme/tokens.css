@@ -1,31 +1,49 @@
-/* Sati design tokens: "ledger paper and haldi".
+/* Sati design tokens: warm cream-and-amber kirana POS.
    Resolved theme ("light"/"dark") is set as data-theme on <html> by the
    blocking inline script in index.html and ThemeProvider — never "system"
-   at the CSS level, that's resolved to a concrete value before paint. */
+   at the CSS level, that's resolved to a concrete value before paint.
+   Colour values are chosen to pass WCAG AA (4.5:1) for every pairing in
+   theme/contrast.ts - keep both files in sync when a colour token changes. */
 
 @theme {
   --font-sans: "Anek Latin", "Anek Devanagari", system-ui, sans-serif;
   --font-mono: "Noto Sans Mono", ui-monospace, monospace;
 
-  --color-bg: #f7f3ea;
-  --color-surface: #fffdf8;
-  --color-text: #1c1a17;
-  --color-text-secondary: #5e574c;
+  --color-bg: #f8f5eb;
+  --color-surface: #fffdf6;
+  --color-text: #211e18;
+  --color-text-secondary: #6b6458;
   --color-text-muted: #746d61;
-  --color-rule: #d9cfbc;
-  --color-action: #f2b400;
-  --color-action-hover: #d99f00;
-  --color-action-foreground: #1c1a17;
-  --color-owed: #b8322a;
-  --color-owed-soft: #f5e3e1;
-  --color-received: #1e764a;
-  --color-received-soft: #e2ede6;
+  --color-rule: #e4d8c2;
+  --color-action: #f5c542;
+  --color-action-hover: #e5a51b;
+  --color-action-foreground: #211e18;
+  --color-accent-orange: #e9a044;
+  --color-accent-brown: #9b622d;
+  --color-owed: #b03a2e;
+  --color-owed-soft: #f7e7e2;
+  --color-received: #2f7a3d;
+  --color-received-soft: #e8f1e4;
   --color-link: #2b5c8a;
-  --color-warning: #9d540e;
-  --color-warning-soft: #f5e8d8;
+  --color-warning: #8f5700;
+  --color-warning-soft: #fbeedc;
+  --color-credit-given: #1a6d62;
+  --color-credit-given-soft: #e3f1ef;
+  --color-credit-received: #6b4c9a;
+  --color-credit-received-soft: #eee8f5;
+  /* Flat, theme-invariant: the Reports stat cards print white text directly
+     on these, in both light and dark mode - a bright dark-mode-legible text
+     colour would be too light for that (see theme/contrast.ts). */
+  --color-owed-card: #b03a2e;
+  --color-received-card: #2f7a3d;
+  --color-credit-given-card: #1a6d62;
+  --color-credit-received-card: #6b4c9a;
 
-  --radius-control: 4px;
-  --radius-panel: 6px;
+  --radius-control: 8px;
+  --radius-panel: 10px;
+
+  --shadow-card: 0 1px 2px rgba(33, 30, 24, 0.04), 0 4px 12px rgba(155, 98, 45, 0.08);
+  --shadow-elevated: 0 2px 4px rgba(33, 30, 24, 0.06), 0 8px 24px rgba(155, 98, 45, 0.16);
 
   --rule-width: 1px;
   --rule-width-strong: 1.5px;
@@ -91,6 +109,8 @@
   --color-action: #f2b400;
   --color-action-hover: #ffc933;
   --color-action-foreground: #1c1a17;
+  --color-accent-orange: #e9a044;
+  --color-accent-brown: #c38a52;
   --color-owed: #e36a60;
   --color-owed-soft: #3a211e;
   --color-received: #4cb57f;
@@ -98,6 +118,12 @@
   --color-link: #7fa8d1;
   --color-warning: #e89a4c;
   --color-warning-soft: #3a2a16;
+  --color-credit-given: #45b3a4;
+  --color-credit-given-soft: #16302c;
+  --color-credit-received: #b093d6;
+  --color-credit-received-soft: #2c2438;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2), 0 4px 12px rgba(0, 0, 0, 0.28);
+  --shadow-elevated: 0 2px 4px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.36);
 }
 
 [data-contrast="high"] {

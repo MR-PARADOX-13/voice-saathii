@@ -83,6 +83,11 @@ export function getDailyReports(from: string, to: string): Promise<DailyReportRo
   return request(`/api/reports/daily?from=${from}&to=${to}`)
 }
 
+// shortcut: the API caps a page at 500 sales, so a very busy month undercounts the per-day mode split; add a backend aggregate if that matters.
+export function getSales(from: string, to: string): Promise<Sale[]> {
+  return request(`/api/sales?from=${from}&to=${to}&limit=500`)
+}
+
 export function createSale(input: SaleInput): Promise<Sale> {
   return request('/api/sales', { method: 'POST', body: JSON.stringify(input) })
 }

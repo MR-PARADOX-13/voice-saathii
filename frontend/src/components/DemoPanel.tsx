@@ -1,5 +1,3 @@
-import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
 import { Flask } from '@phosphor-icons/react'
 import { Button } from '@/components/Button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/Sheet'
@@ -18,14 +16,18 @@ const SAMPLE_COMMANDS = [
   'make the order list',
 ]
 
-export function DemoPanel({ onRunCommand }: { onRunCommand: (text: string) => void }) {
-  const [searchParams] = useSearchParams()
-  const [open, setOpen] = useState(false)
+export function DemoPanel({
+  onRunCommand,
+  open,
+  setOpen,
+}: {
+  onRunCommand: (text: string) => void
+  open: boolean
+  setOpen: (open: boolean) => void
+}) {
   const show = useSnackbarStore((s) => s.show)
   const theme = useSettingsStore((s) => s.theme)
   const setTheme = useSettingsStore((s) => s.setTheme)
-
-  if (searchParams.get('demo') === '0') return null
 
   async function doReset() {
     await resetDemoData()
@@ -39,7 +41,7 @@ export function DemoPanel({ onRunCommand }: { onRunCommand: (text: string) => vo
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="tap-min fixed bottom-20 left-4 z-30 flex items-center gap-2 rounded-(--radius-control) border border-rule bg-surface px-3 py-2 text-label shadow-none lg:bottom-4"
+        className="tap-min fixed bottom-40 left-4 z-30 flex items-center gap-2 rounded-(--radius-control) border border-rule bg-surface px-3 py-2 text-label shadow-[var(--shadow-card)] lg:hidden"
       >
         <Flask size={18} weight="bold" className="text-action" />
         Demo

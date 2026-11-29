@@ -72,9 +72,7 @@ export function Settings() {
   }
 
   return (
-    <div className="flex flex-col gap-6 pt-4">
-      <h1 className="text-title font-medium">Settings</h1>
-
+    <div className="flex flex-col gap-6 pb-2">
       <section className="flex flex-col rounded-(--radius-panel) border border-rule px-4">
         <Row label="Theme">
           <SegButtons<ThemePreference> value={s.theme} options={['light', 'dark', 'system']} onChange={s.setTheme} />

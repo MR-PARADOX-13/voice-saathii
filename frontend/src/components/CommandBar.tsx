@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { PaperPlaneTilt } from '@phosphor-icons/react'
+import { Microphone, PaperPlaneTilt } from '@phosphor-icons/react'
 import { Button } from '@/components/Button'
 import { TextField } from '@/components/TextField'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -68,21 +68,46 @@ export function CommandBar({ onSubmit }: { onSubmit: (text: string) => void }) {
   }
 
   return (
-    <div className="flex gap-2">
-      <TextField
-        ref={inputRef}
-        value={text}
-        onChange={handleChange}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') submit(text)
-        }}
-        placeholder="Type or dictate: 2 kg rice, paid by UPI"
-        aria-label="Command"
-        className="h-(--size-tap-primary) flex-1 text-body"
-      />
-      <Button variant="primary" size="primary" onClick={() => submit(text)} disabled={!text.trim()} aria-label="Send">
-        <PaperPlaneTilt size={20} weight="bold" />
-      </Button>
+    <div className="flex flex-col gap-2">
+      <p className="hidden items-center justify-end gap-1.5 px-1 text-label text-text sm:flex">
+        <Microphone size={18} aria-hidden />
+        {"Dictation: Active (Try '2 kg rice and 100g masala')"}
+      </p>
+      <div className="flex gap-2">
+        {/* OS/keyboard dictation types into the focused field, so the mic just focuses it. */}
+        <Button
+          variant="secondary"
+          size="primary"
+          onClick={() => inputRef.current?.focus()}
+          aria-label="Dictate"
+          className="w-(--size-tap-primary) shrink-0 bg-bg px-0"
+        >
+          <Microphone size={24} weight="fill" />
+        </Button>
+        <div className="flex-1">
+          <TextField
+            ref={inputRef}
+            value={text}
+            onChange={handleChange}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') submit(text)
+            }}
+            placeholder="Type or dictate: 2 kg rice..."
+            aria-label="Command"
+            className="h-(--size-tap-primary) w-full text-body"
+          />
+        </div>
+        <Button
+          variant="primary"
+          size="primary"
+          onClick={() => submit(text)}
+          disabled={!text.trim()}
+          aria-label="Send"
+          className="w-20 shrink-0 bg-linear-to-b from-action to-action-hover px-0 shadow-[var(--shadow-card)] disabled:opacity-60"
+        >
+          <PaperPlaneTilt size={24} weight="fill" />
+        </Button>
+      </div>
     </div>
   )
 }

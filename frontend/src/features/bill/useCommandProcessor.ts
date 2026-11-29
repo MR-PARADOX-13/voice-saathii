@@ -4,13 +4,13 @@ import { formatAmount } from '@/components/Amount'
 import { useAuth } from '@/hooks/useAuth'
 import { useCustomers } from '@/hooks/useCustomers'
 import { useProducts } from '@/hooks/useProducts'
-import { createSale, createUdhaar, sendVoiceCommand, undoLastVoiceCommand } from '@/lib/api'
+import { confirmVoiceCommand, createSale, createUdhaar, sendVoiceCommand, undoLastVoiceCommand } from '@/lib/api'
 import { guessCategory } from '@/services/categorize'
 import { parseCommand, type ClauseOutcome } from '@/services/parseCommand'
 import { useBillStore } from '@/stores/billStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useSnackbarStore } from '@/stores/snackbarStore'
-import type { Product } from '@/types'
+import type { Product, VoiceCommandResult } from '@/types'
 import type { SettleChoice } from '@/types/bill'
 
 function round2(n: number): number {
@@ -35,9 +35,33 @@ export function useCommandProcessor() {
   const [stamp, setStamp] = useState<'paid' | 'credit' | null>(null)
   const [unclear, setUnclear] = useState<{ rawText: string; guess: string | null; candidates: Product[] } | null>(null)
   const [pendingSettle, setPendingSettle] = useState<SettleChoice | null>(null)
+  const [pendingConfirm, setPendingConfirm] = useState<VoiceCommandResult | null>(null)
 
   function bump() {
     setRefreshKey((k) => k + 1)
+  }
+
+  function handleBackendResult(r: VoiceCommandResult) {
+    if (r.status === 'needs_confirmation') {
+      setPendingConfirm(r)
+      return
+    }
+    setPendingConfirm(null)
+    if (r.status === 'saved') {
+      show(r.reply_text, async () => {
+        await undoLastVoiceCommand()
+        bump()
+      })
+      bump()
+    } else {
+      show(r.reply_text)
+    }
+  }
+
+  async function submitConfirm(overrides: Record<string, unknown>) {
+    if (!pendingConfirm) return
+    const r = await confirmVoiceCommand(pendingConfirm.log_id, overrides)
+    handleBackendResult(r)
   }
 
   async function handleOutcome(outcome: ClauseOutcome) {
@@ -61,19 +85,9 @@ export function useCommandProcessor() {
         show('Reminders Khata se bhejo.')
         navigate('/khata')
         return
-      case 'backend': {
-        const r = outcome.result
-        if (r.status === 'saved') {
-          show(r.reply_text, async () => {
-            await undoLastVoiceCommand()
-            bump()
-          })
-          bump()
-        } else {
-          show(r.reply_text)
-        }
+      case 'backend':
+        handleBackendResult(outcome.result)
         return
-      }
     }
   }
 
@@ -154,5 +168,8 @@ export function useCommandProcessor() {
     pickCandidate,
     pendingSettle,
     cancelPendingSettle: () => setPendingSettle(null),
+    pendingConfirm,
+    submitConfirm,
+    dismissConfirm: () => setPendingConfirm(null),
   }
 }
