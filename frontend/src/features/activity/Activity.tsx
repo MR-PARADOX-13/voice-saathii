@@ -73,7 +73,7 @@ export function Activity() {
   const spent = summary?.expenses_total ?? 0
 
   return (
-    <div className="grid gap-6 pb-2 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 pb-2 lg:grid-cols-2">
       <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
         <EmptyActivityIllustration />
         <p className="text-body font-medium text-text">

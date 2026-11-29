@@ -45,12 +45,20 @@ def _saved_sale(parsed, result, language: str) -> str:
     return f"{item} {qty} {unit}, {amount} ki bikri likh di."
 
 
+HINGLISH_CATEGORY = {
+    "electricity": "Bijli", "rent": "Kiraye", "salary": "Tankhwah",
+    "transport": "Transport", "food": "Chai-nashte",
+}
+
+
 def _saved_expense(parsed, language: str) -> str:
     amount = format_money(parsed.amount, language)
-    category = parsed.category or "kharcha"
+    category = parsed.category if parsed.category and parsed.category != "other" else None
     if language == "en":
-        return f"Recorded {category} expense of {amount}."
-    return f"{category} ka kharcha {amount} likh diya."
+        return f"Recorded {category + ' ' if category else ''}expense of {amount}."
+    if category in HINGLISH_CATEGORY:
+        return f"{HINGLISH_CATEGORY[category]} ka kharcha {amount} likh diya."
+    return f"Kharcha {amount} likh diya."
 
 
 def _saved_stock(parsed, language: str) -> str:

@@ -6,6 +6,7 @@ import { useCustomers } from '@/hooks/useCustomers'
 import { useProducts } from '@/hooks/useProducts'
 import { confirmVoiceCommand, createSale, createUdhaar, sendVoiceCommand, undoLastVoiceCommand } from '@/lib/api'
 import { guessCategory } from '@/services/categorize'
+import { speak } from '@/lib/speech'
 import { parseCommand, type ClauseOutcome } from '@/services/parseCommand'
 import { useBillStore } from '@/stores/billStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -41,12 +42,18 @@ export function useCommandProcessor() {
     setRefreshKey((k) => k + 1)
   }
 
+  function say(shouldSpeak: boolean, text: string) {
+    const { soundEnabled, replyLanguage } = useSettingsStore.getState()
+    if (shouldSpeak && soundEnabled) speak(text, replyLanguage)
+  }
+
   function handleBackendResult(r: VoiceCommandResult) {
     if (r.status === 'needs_confirmation') {
       setPendingConfirm(r)
       return
     }
     setPendingConfirm(null)
+    say(r.speak, r.reply_text)
     if (r.status === 'saved') {
       show(r.reply_text, async () => {
         await undoLastVoiceCommand()
@@ -142,6 +149,8 @@ export function useCommandProcessor() {
 
     setStamp(choice.mode === 'udhaar' || choice.splitAmount != null ? 'credit' : 'paid')
     show(`Bill settled, ${formatAmount(billTotal)}.`)
+    const totalWord = useSettingsStore.getState().replyLanguage === 'en' ? 'Total' : 'Kul'
+    say(true, `${totalWord} ${formatAmount(billTotal)}.`)
     clearBill()
     bump()
     window.setTimeout(() => setStamp(null), 1500)

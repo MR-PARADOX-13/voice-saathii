@@ -1,4 +1,3 @@
-import { Flask } from '@phosphor-icons/react'
 import { Button } from '@/components/Button'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/Sheet'
 import { resetDemoData } from '@/lib/api'
@@ -38,15 +37,6 @@ export function DemoPanel({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className="tap-min fixed bottom-56 left-4 z-30 flex items-center gap-2 rounded-(--radius-control) border border-rule bg-surface px-3 py-2 text-label shadow-[var(--shadow-card)] lg:hidden"
-      >
-        <Flask size={18} weight="bold" className="text-action" />
-        Demo
-      </button>
-
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="bottom">
           <SheetHeader>

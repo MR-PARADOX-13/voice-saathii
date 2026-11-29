@@ -59,7 +59,7 @@ export function AppLayout() {
       <SideNav shopName={shopName} onOpenDemo={showDemo ? () => setDemoOpen(true) : undefined} />
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 lg:px-8" style={{ paddingBottom: overlayHeight }}>
-          <PageHeader shopName={shopName} actionsRef={setHeaderActions} />
+          <PageHeader shopName={shopName} actionsRef={setHeaderActions} ready={processor.ready} refreshKey={processor.refreshKey} />
           <RouteErrorBoundary key={pathname}>
             <Suspense fallback={null}>
               <Outlet context={context} />
@@ -68,12 +68,12 @@ export function AppLayout() {
         </main>
 
         <div ref={overlayRef} className="sticky bottom-0 z-10 flex flex-col bg-surface">
-          <div className="border-t border-rule p-3">
-            <div className="mx-auto max-w-[1280px]">
+          <div className="border-t border-rule py-3">
+            <div className="mx-auto max-w-[1280px] px-4 lg:px-8">
               <CommandBar onSubmit={processor.processCommand} />
             </div>
           </div>
-          <TabBar />
+          <TabBar onOpenDemo={showDemo ? () => setDemoOpen(true) : undefined} />
         </div>
       </div>
 
