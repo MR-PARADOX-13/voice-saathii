@@ -3,12 +3,14 @@ import { Outlet } from 'react-router-dom'
 import { Button } from '@/components/Button'
 import { CommandBar } from '@/components/CommandBar'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/Dialog'
+import { DemoPanel } from '@/components/DemoPanel'
 import { SideNav } from '@/components/SideNav'
 import { SnackbarHost } from '@/components/Snackbar'
 import { Stamp } from '@/components/Stamp'
 import { TabBar } from '@/components/TabBar'
 import { UnclearSheet } from '@/features/bill/UnclearSheet'
 import { useCommandProcessor } from '@/features/bill/useCommandProcessor'
+import { Welcome } from '@/features/welcome/Welcome'
 import { useAuth } from '@/hooks/useAuth'
 
 export interface ShellContext {
@@ -95,6 +97,8 @@ export function AppLayout() {
       </Dialog>
 
       <SnackbarHost />
+      <DemoPanel onRunCommand={processor.processCommand} />
+      <Welcome />
     </div>
   )
 }

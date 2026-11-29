@@ -102,3 +102,7 @@ export function updateProduct(id: string, patch: ProductPatch): Promise<Product>
 export function adjustStock(id: string, qtyChange: number, note?: string): Promise<Product> {
   return request(`/api/products/${id}/stock`, { method: 'POST', body: JSON.stringify({ qty_change: qtyChange, note }) })
 }
+
+export function resetDemoData(): Promise<void> {
+  return request('/api/dev/reset-demo', { method: 'POST' })
+}

@@ -12,6 +12,8 @@ interface SettingsState {
   autoRunDelayMs: number
   confirmationLimit: number
   soundEnabled: boolean
+  welcomeSeen: boolean
+  setWelcomeSeen: (seen: boolean) => void
   setTheme: (theme: ThemePreference) => void
   setTextSize: (size: TextSize) => void
   setHighContrast: (on: boolean) => void
@@ -31,6 +33,8 @@ export const useSettingsStore = create<SettingsState>()(
       autoRunDelayMs: 1200,
       confirmationLimit: 2000,
       soundEnabled: true,
+      welcomeSeen: false,
+      setWelcomeSeen: (welcomeSeen) => set({ welcomeSeen }),
       setTheme: (theme) => set({ theme }),
       setTextSize: (textSize) => set({ textSize }),
       setHighContrast: (highContrast) => set({ highContrast }),

@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.config import settings
 from app.db import close_pool, open_pool, run_schema
 from app.nlp import intent as intent_module
-from app.routers import auth, customers, dashboard, expenses, health, products, reports, sales, udhaar, voice
+from app.routers import auth, customers, dashboard, dev, expenses, health, products, reports, sales, udhaar, voice
 from app.security import ensure_jwt_secret
 from app.seed import run_seed
 
@@ -91,6 +91,7 @@ def create_app() -> FastAPI:
     app.include_router(customers.router)
     app.include_router(udhaar.router)
     app.include_router(reports.router)
+    app.include_router(dev.router)
 
     if HAS_FRONTEND_BUILD:
         app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
