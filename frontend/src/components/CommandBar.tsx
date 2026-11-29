@@ -4,6 +4,7 @@ import { Button } from '@/components/Button'
 import { Chip } from '@/components/Chip'
 import { TextField } from '@/components/TextField'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useSnackbarStore } from '@/stores/snackbarStore'
 
 // Dictation (Wispr Flow or any speech-to-text) inserts whole words/phrases in
 // one input event; a human typing does it one keystroke at a time.
@@ -36,6 +37,7 @@ export function CommandBar({ onSubmit }: { onSubmit: (text: string) => void }) {
   const autoRunEnabled = useSettingsStore((s) => s.autoRunEnabled)
   const autoRunDelayMs = useSettingsStore((s) => s.autoRunDelayMs)
   const inputRef = useRef<HTMLInputElement>(null)
+  const showSnackbar = useSnackbarStore((s) => s.show)
   const timerRef = useRef<number | undefined>(undefined)
   const lastLenRef = useRef(0)
 
@@ -111,7 +113,7 @@ export function CommandBar({ onSubmit }: { onSubmit: (text: string) => void }) {
         </div>
         <p className="hidden shrink-0 items-center gap-1.5 text-label text-text xl:flex">
           <Microphone size={18} aria-hidden />
-          Dictation: Active
+          Speak with your keyboard's mic
         </p>
       </div>
       <div className="flex gap-2">
@@ -119,7 +121,10 @@ export function CommandBar({ onSubmit }: { onSubmit: (text: string) => void }) {
         <Button
           variant="secondary"
           size="primary"
-          onClick={() => inputRef.current?.focus()}
+          onClick={() => {
+            inputRef.current?.focus()
+            showSnackbar("Now tap the mic on your keyboard and speak - Sati reads the text, it never records audio.")
+          }}
           aria-label="Dictate"
           className="w-(--size-tap-primary) shrink-0 bg-bg px-0"
         >
