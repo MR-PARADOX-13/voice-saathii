@@ -11,3 +11,6 @@ backend/app/static/*
 backend/app/nlp/intent_model.joblib
 .pytest_cache/
 *.egg-info/
+
+# local screenshot script with machine-specific paths
+frontend/.shot.mjs
