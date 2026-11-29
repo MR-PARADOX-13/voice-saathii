@@ -39,7 +39,7 @@ function findCustomerMention(clause: string, customers: Pick<Customer, 'name'>[]
 /** A settlement instruction ("paid by UPI", "cash 200 rest on credit") — never an item line, which always states a quantity + unit. */
 // A completed-action verb means this clause is reporting a transaction
 // ("Ramesh ko 500 udhaar diye"), not telling the current bill how to settle.
-const TRANSACTION_VERB_RE = /\b(diye|diya|di|liye|wapas|mile|becha|becho)\b/i
+const TRANSACTION_VERB_RE = /\b(diye|diya|di|liye|wapas|mile|becha|becho|give|gave|lend|lent)\b/i
 
 export function matchSettlement(clause: string, customers: Pick<Customer, 'name'>[]): SettleChoice | null {
   if (UNIT_QTY_RE.test(clause) || TRANSACTION_VERB_RE.test(clause)) return null
@@ -71,6 +71,8 @@ const NAV_ROUTES: [RegExp, string][] = [
 ]
 
 export function matchNavigation(clause: string, customers: Pick<Customer, 'id' | 'name'>[]): { to: string } | null {
+  // "Who owes me money?" / "kaun kaun baaki hai" is answered by the Khata list itself.
+  if (/\bwho owes (me|money)\b|\bkaun\b.*\bbaaki\b/i.test(clause)) return { to: '/khata' }
   if (!/\b(open|show|go to)\b/i.test(clause)) return null
   for (const [pattern, to] of NAV_ROUTES) {
     if (pattern.test(clause)) return { to }

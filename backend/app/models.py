@@ -161,6 +161,11 @@ class ParsedCommand(BaseModel):
     payment_mode: Optional[str] = None
     category: Optional[str] = None
     missing: list[str] = Field(default_factory=list)
+    # Populated when a field's extracted raw text was close to a known name
+    # but not confidently - field name -> {"raw": extracted text, "candidates":
+    # near-matches}. Never silently guessed; "raw" lets /voice/confirm learn
+    # an alias once a human says which candidate (if any) it actually meant.
+    ambiguous: Optional[dict[str, dict]] = None
     language: str = "hinglish"
 
 

@@ -5,7 +5,7 @@ export function StockLevelBar({ stockQty, lowStockAt }: { stockQty: number; lowS
 
   return (
     <div className="h-1.5 w-full overflow-hidden rounded-full bg-rule" role="img" aria-label={`${stockQty} in stock`}>
-      <div className={`h-full ${tone}`} style={{ width: `${pct}%` }} />
+      <div className={`h-full rounded-full transition-[width] duration-(--motion-slow) ${tone}`} style={{ width: `${pct}%` }} />
     </div>
   )
 }

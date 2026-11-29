@@ -14,6 +14,8 @@ import type {
   VoiceLog,
 } from '@/types'
 
+import { useSettingsStore } from '@/stores/settingsStore'
+
 const TOKEN_KEY = 'voicesaathi_token'
 
 export function getToken(): string | null {
@@ -45,7 +47,7 @@ export function loginDemo(): Promise<{ token: string; shop: Shop }> {
 export function sendVoiceCommand(text: string, dryRun = false): Promise<VoiceCommandResult> {
   return request('/api/voice/command', {
     method: 'POST',
-    body: JSON.stringify({ text, dry_run: dryRun }),
+    body: JSON.stringify({ text, dry_run: dryRun, language: useSettingsStore.getState().replyLanguage }),
   })
 }
 
@@ -81,6 +83,11 @@ export function getProducts(): Promise<Product[]> {
 
 export function getDailyReports(from: string, to: string): Promise<DailyReportRow[]> {
   return request(`/api/reports/daily?from=${from}&to=${to}`)
+}
+
+// shortcut: the API caps a page at 500 sales, so a very busy month undercounts the per-day mode split; add a backend aggregate if that matters.
+export function getSales(from: string, to: string): Promise<Sale[]> {
+  return request(`/api/sales?from=${from}&to=${to}&limit=500`)
 }
 
 export function createSale(input: SaleInput): Promise<Sale> {

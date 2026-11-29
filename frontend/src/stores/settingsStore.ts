@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 
 export type ThemePreference = 'light' | 'dark' | 'system'
 export type TextSize = 'S' | 'M' | 'L' | 'XL'
+export type ReplyLanguage = 'hinglish' | 'hi' | 'en'
 
 interface SettingsState {
   theme: ThemePreference
@@ -12,6 +13,7 @@ interface SettingsState {
   autoRunDelayMs: number
   confirmationLimit: number
   soundEnabled: boolean
+  replyLanguage: ReplyLanguage
   welcomeSeen: boolean
   setWelcomeSeen: (seen: boolean) => void
   setTheme: (theme: ThemePreference) => void
@@ -21,6 +23,7 @@ interface SettingsState {
   setAutoRunDelayMs: (ms: number) => void
   setConfirmationLimit: (amount: number) => void
   setSoundEnabled: (on: boolean) => void
+  setReplyLanguage: (language: ReplyLanguage) => void
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -33,6 +36,7 @@ export const useSettingsStore = create<SettingsState>()(
       autoRunDelayMs: 1200,
       confirmationLimit: 2000,
       soundEnabled: true,
+      replyLanguage: 'hinglish',
       welcomeSeen: false,
       setWelcomeSeen: (welcomeSeen) => set({ welcomeSeen }),
       setTheme: (theme) => set({ theme }),
@@ -42,6 +46,7 @@ export const useSettingsStore = create<SettingsState>()(
       setAutoRunDelayMs: (autoRunDelayMs) => set({ autoRunDelayMs }),
       setConfirmationLimit: (confirmationLimit) => set({ confirmationLimit }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
+      setReplyLanguage: (replyLanguage) => set({ replyLanguage }),
     }),
     { name: 'voicesaathi-settings' },
   ),

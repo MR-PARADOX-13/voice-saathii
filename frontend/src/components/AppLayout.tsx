@@ -1,13 +1,16 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Suspense, useLayoutEffect, useRef, useState } from 'react'
+import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/Button'
 import { CommandBar } from '@/components/CommandBar'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/Dialog'
 import { DemoPanel } from '@/components/DemoPanel'
+import { PageHeader } from '@/components/PageHeader'
+import { RouteErrorBoundary } from '@/components/RouteErrorBoundary'
 import { SideNav } from '@/components/SideNav'
 import { SnackbarHost } from '@/components/Snackbar'
 import { Stamp } from '@/components/Stamp'
 import { TabBar } from '@/components/TabBar'
+import { ConfirmSheet } from '@/features/bill/ConfirmSheet'
 import { UnclearSheet } from '@/features/bill/UnclearSheet'
 import { useCommandProcessor } from '@/features/bill/useCommandProcessor'
 import { Welcome } from '@/features/welcome/Welcome'
@@ -17,6 +20,8 @@ export interface ShellContext {
   ready: boolean
   refreshKey: number
   trySettle: ReturnType<typeof useCommandProcessor>['trySettle']
+  /** Slot on the page header's title line; pages portal their own summary/actions into it. */
+  headerActions: HTMLDivElement | null
 }
 
 export function AppLayout() {
@@ -25,6 +30,11 @@ export function AppLayout() {
   const shopName = shop?.name ?? 'Sharma Kirana Store'
   const overlayRef = useRef<HTMLDivElement>(null)
   const [overlayHeight, setOverlayHeight] = useState(0)
+  const [demoOpen, setDemoOpen] = useState(false)
+  const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(null)
+  const [searchParams] = useSearchParams()
+  const { pathname } = useLocation()
+  const showDemo = searchParams.get('demo') !== '0'
 
   // The command bar + bottom tabs are sticky-pinned over the content, with a
   // height that varies by viewport. Reserve that much space at the bottom of
@@ -37,23 +47,33 @@ export function AppLayout() {
     return () => observer.disconnect()
   }, [])
 
-  const context: ShellContext = { ready: processor.ready, refreshKey: processor.refreshKey, trySettle: processor.trySettle }
+  const context: ShellContext = {
+    ready: processor.ready,
+    refreshKey: processor.refreshKey,
+    trySettle: processor.trySettle,
+    headerActions,
+  }
 
   return (
     <div className="flex min-h-dvh bg-bg text-text">
-      <SideNav shopName={shopName} />
-      <div className="flex min-h-dvh flex-1 flex-col">
+      <SideNav shopName={shopName} onOpenDemo={showDemo ? () => setDemoOpen(true) : undefined} />
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 lg:px-8" style={{ paddingBottom: overlayHeight }}>
-          <Outlet context={context} />
+          <PageHeader shopName={shopName} actionsRef={setHeaderActions} ready={processor.ready} refreshKey={processor.refreshKey} />
+          <RouteErrorBoundary key={pathname}>
+            <Suspense fallback={null}>
+              <Outlet context={context} />
+            </Suspense>
+          </RouteErrorBoundary>
         </main>
 
         <div ref={overlayRef} className="sticky bottom-0 z-10 flex flex-col bg-surface">
-          <div className="border-t border-rule p-3">
-            <div className="mx-auto max-w-[1280px]">
+          <div className="border-t border-rule py-3">
+            <div className="mx-auto max-w-[1280px] px-4 lg:px-8">
               <CommandBar onSubmit={processor.processCommand} />
             </div>
           </div>
-          <TabBar />
+          <TabBar onOpenDemo={showDemo ? () => setDemoOpen(true) : undefined} />
         </div>
       </div>
 
@@ -70,6 +90,14 @@ export function AppLayout() {
           candidates={processor.unclear.candidates}
           onPick={processor.pickCandidate}
           onOpenChange={(open) => !open && processor.dismissUnclear()}
+        />
+      )}
+
+      {processor.pendingConfirm && (
+        <ConfirmSheet
+          result={processor.pendingConfirm}
+          onConfirm={processor.submitConfirm}
+          onOpenChange={(open) => !open && processor.dismissConfirm()}
         />
       )}
 
@@ -97,7 +125,7 @@ export function AppLayout() {
       </Dialog>
 
       <SnackbarHost />
-      <DemoPanel onRunCommand={processor.processCommand} />
+      {showDemo && <DemoPanel onRunCommand={processor.processCommand} open={demoOpen} setOpen={setDemoOpen} />}
       <Welcome />
     </div>
   )

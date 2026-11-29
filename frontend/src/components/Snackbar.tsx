@@ -43,7 +43,7 @@ export function SnackbarHost() {
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
             transition={{ duration: 0.2 }}
-            className="pointer-events-auto flex items-center gap-3 rounded-(--radius-control) border border-rule bg-text px-4 py-3 text-surface shadow-none"
+            className="pointer-events-auto flex items-center gap-3 rounded-(--radius-control) border border-rule bg-text px-4 py-3 text-surface shadow-[var(--shadow-elevated)]"
           >
             <span className="text-label">{current.message}</span>
             {current.onUndo && (

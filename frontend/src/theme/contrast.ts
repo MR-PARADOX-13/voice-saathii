@@ -18,20 +18,29 @@ export function contrastRatio(a: string, b: string): number {
 // @theme build step, so the contrast test checks this literal copy;
 // keep both in sync when a colour token changes.
 export const lightTokens = {
-  bg: '#f7f3ea',
-  surface: '#fffdf8',
-  text: '#1c1a17',
-  textSecondary: '#5e574c',
+  bg: '#f8f5eb',
+  surface: '#fffdf6',
+  text: '#211e18',
+  textSecondary: '#6b6458',
   textMuted: '#746d61',
-  action: '#f2b400',
-  actionForeground: '#1c1a17',
-  owed: '#b8322a',
-  owedSoft: '#f5e3e1',
-  received: '#1e764a',
-  receivedSoft: '#e2ede6',
+  action: '#f5c542',
+  actionForeground: '#211e18',
+  owed: '#b03a2e',
+  owedSoft: '#f7e7e2',
+  received: '#2f7a3d',
+  receivedSoft: '#e8f1e4',
   link: '#2b5c8a',
-  warning: '#9d540e',
-  warningSoft: '#f5e8d8',
+  warning: '#8f5700',
+  warningSoft: '#fbeedc',
+  creditGiven: '#1a6d62',
+  creditGivenSoft: '#e3f1ef',
+  creditReceived: '#6b4c9a',
+  creditReceivedSoft: '#eee8f5',
+  owedCard: '#b03a2e',
+  receivedCard: '#2f7a3d',
+  creditGivenCard: '#1a6d62',
+  creditReceivedCard: '#6b4c9a',
+  white: '#ffffff',
 }
 
 export const darkTokens = {
@@ -49,6 +58,15 @@ export const darkTokens = {
   link: '#7fa8d1',
   warning: '#e89a4c',
   warningSoft: '#3a2a16',
+  creditGiven: '#45b3a4',
+  creditGivenSoft: '#16302c',
+  creditReceived: '#b093d6',
+  creditReceivedSoft: '#2c2438',
+  owedCard: '#b03a2e',
+  receivedCard: '#2f7a3d',
+  creditGivenCard: '#1a6d62',
+  creditReceivedCard: '#6b4c9a',
+  white: '#ffffff',
 }
 
 export type TokenSet = typeof lightTokens
@@ -73,4 +91,17 @@ export const TEXT_PAIRS: [keyof TokenSet, keyof TokenSet][] = [
   ['warning', 'bg'],
   ['warning', 'surface'],
   ['warning', 'warningSoft'],
+  ['creditGiven', 'bg'],
+  ['creditGiven', 'surface'],
+  ['creditGiven', 'creditGivenSoft'],
+  ['creditReceived', 'bg'],
+  ['creditReceived', 'surface'],
+  ['creditReceived', 'creditReceivedSoft'],
+  // The four Reports stat cards print white text directly on a saturated
+  // brand colour (no soft-tint variant there), so that pairing needs its
+  // own AA check too.
+  ['white', 'owedCard'],
+  ['white', 'receivedCard'],
+  ['white', 'creditGivenCard'],
+  ['white', 'creditReceivedCard'],
 ]

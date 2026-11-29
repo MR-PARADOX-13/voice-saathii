@@ -32,7 +32,7 @@ export function SheetContent({
       <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-text/30 duration-(--motion-base) data-[state=open]:animate-in data-[state=open]:fade-in data-[state=closed]:animate-out data-[state=closed]:fade-out" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed z-50 flex flex-col gap-4 border-rule bg-surface p-6 text-text shadow-none outline-none duration-(--motion-base) data-[state=open]:animate-in data-[state=closed]:animate-out',
+          'fixed z-50 flex flex-col gap-4 border-rule bg-surface p-6 text-text shadow-[var(--shadow-elevated)] outline-none duration-(--motion-base) data-[state=open]:animate-in data-[state=closed]:animate-out',
           SIDE_CLASS[side],
           className,
         )}

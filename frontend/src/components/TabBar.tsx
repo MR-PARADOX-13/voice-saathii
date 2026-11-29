@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, ChartBar, ClockCounterClockwise, DotsThreeVertical, Gear, Package, Receipt } from '@phosphor-icons/react'
+import { BookOpen, ChartBar, ClockCounterClockwise, DotsThreeVertical, Flask, Gear, Package, Receipt } from '@phosphor-icons/react'
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/Sheet'
@@ -23,7 +23,7 @@ function tabClass(isActive: boolean) {
   )
 }
 
-export function TabBar() {
+export function TabBar({ onOpenDemo }: { onOpenDemo?: () => void }) {
   const [moreOpen, setMoreOpen] = useState(false)
 
   return (
@@ -56,13 +56,28 @@ export function TabBar() {
                 <NavLink
                   to={to}
                   onClick={() => setMoreOpen(false)}
-                  className="tap-min flex items-center gap-3 border-b border-rule py-3 text-body text-text last:border-0"
+                  className="tap-min flex items-center gap-3 border-b border-rule py-3 text-body text-text"
                 >
                   <Icon size={22} weight="bold" />
                   {label}
                 </NavLink>
               </li>
             ))}
+            {onOpenDemo && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreOpen(false)
+                    onOpenDemo()
+                  }}
+                  className="tap-min flex w-full items-center gap-3 py-3 text-body text-text"
+                >
+                  <Flask size={22} weight="bold" />
+                  Demo
+                </button>
+              </li>
+            )}
           </ul>
         </SheetContent>
       </Sheet>

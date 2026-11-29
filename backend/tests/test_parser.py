@@ -109,3 +109,69 @@ def test_demo_12_receive_udhaar_dedh_sau():
 def test_unknown_phrases(text):
     p = parse(text)
     assert p.intent == "unknown" or p.confidence < 0.55
+
+
+def test_customer_near_match_asks_instead_of_creating_a_new_one():
+    # "Rakesh" is close to "Ramesh" but not close enough to assume - the
+    # parser must flag it for confirmation, never silently invent a new
+    # customer or silently pick the near-match.
+    p = parse("Rakesh ko 200 udhaar diya")
+    assert p.customer is None
+    assert "customer" in p.missing
+    assert p.ambiguous == {"customer": {"raw": "Rakesh", "candidates": ["Ramesh"]}}
+
+
+def test_customer_typo_still_resolves_without_asking():
+    p = parse("Ramsh ko 200 udhaar diya")
+    assert p.customer == "Ramesh"
+    assert "customer" not in p.missing
+
+
+def test_known_alias_resolves_customer_without_asking():
+    p = parse_command(
+        "Sharma ji ko 200 udhaar diya", CUSTOMERS, PRODUCTS,
+        customer_aliases={"sharma": "Ramesh"},
+    )
+    assert p.customer == "Ramesh"
+    assert "customer" not in p.missing
+
+
+def test_set_stock_target_reads_the_target_level_not_a_delta():
+    p = parse("cheeni ka stock 200 kilo hona chahiye")
+    assert p.intent == "set_stock_target"
+    assert p.item == "cheeni"
+    assert p.qty == 200.0 and p.unit == "kg"
+    assert p.missing == []
+
+
+def test_set_stock_target_unmatched_item_asks_instead_of_creating_one():
+    # Nothing in the catalog is close to this - setting a target stock level
+    # for an item that doesn't exist isn't a meaningful operation.
+    p = parse("zeldaflakes ka stock 50 kilo hona chahiye")
+    assert p.intent == "set_stock_target"
+    assert "item" in p.missing
+
+
+# The quick-command chips in the frontend send these exact English strings.
+@pytest.mark.parametrize("text, fields", [
+    ("Sell 2 kg rice", {"intent": "add_sale", "item": "chawal", "qty": 2.0, "unit": "kg"}),
+    ("Sell 1 kg sugar", {"intent": "add_sale", "item": "cheeni", "qty": 1.0, "unit": "kg"}),
+    ("Sell 2 packets Maggi", {"intent": "add_sale", "item": "maggi", "qty": 2.0, "unit": "packet"}),
+    ("Add ₹150 expense", {"intent": "add_expense", "amount": 150.0}),
+    ("Paid ₹500 for electricity", {"intent": "add_expense", "amount": 500.0, "category": "electricity"}),
+    ("Ramesh paid ₹200", {"intent": "receive_udhaar", "customer": "Ramesh", "amount": 200.0}),
+    ("Give Ramesh ₹300 udhaar", {"intent": "give_udhaar", "customer": "Ramesh", "amount": 300.0}),
+    ("Add 10 kg rice stock", {"intent": "add_stock", "item": "chawal", "qty": 10.0, "unit": "kg"}),
+    ("Check sugar stock", {"intent": "query_stock", "item": "cheeni"}),
+    ("Today's total sales", {"intent": "query_summary"}),
+])
+def test_quick_command_chips_parse(text, fields):
+    p = parse(text)
+    for name, expected in fields.items():
+        assert getattr(p, name) == expected, f"{text!r}: {name}={getattr(p, name)!r}"
+    assert p.missing == []
+
+
+def test_expense_sentence_never_picks_up_a_customer():
+    # "rent paid ..." has the English payer shape, but expenses have no customer.
+    assert parse("rent paid 5000 rupees this month").customer is None

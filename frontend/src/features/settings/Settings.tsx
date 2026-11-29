@@ -6,7 +6,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useCustomers } from '@/hooks/useCustomers'
 import { useProducts } from '@/hooks/useProducts'
 import { resetDemoData } from '@/lib/api'
-import { useSettingsStore, type TextSize, type ThemePreference } from '@/stores/settingsStore'
+import { useSettingsStore, type ReplyLanguage, type TextSize, type ThemePreference } from '@/stores/settingsStore'
 import { useSnackbarStore } from '@/stores/snackbarStore'
 
 function Row({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
@@ -72,9 +72,7 @@ export function Settings() {
   }
 
   return (
-    <div className="flex flex-col gap-6 pt-4">
-      <h1 className="text-title font-medium">Settings</h1>
-
+    <div className="flex flex-col gap-6 pb-2">
       <section className="flex flex-col rounded-(--radius-panel) border border-rule px-4">
         <Row label="Theme">
           <SegButtons<ThemePreference> value={s.theme} options={['light', 'dark', 'system']} onChange={s.setTheme} />
@@ -107,7 +105,10 @@ export function Settings() {
             className="w-24"
           />
         </Row>
-        <Row label="Sound">
+        <Row label="Reply language" hint="Language Sati answers in">
+          <SegButtons<ReplyLanguage> value={s.replyLanguage} options={['hinglish', 'hi', 'en']} onChange={s.setReplyLanguage} />
+        </Row>
+        <Row label="Read replies aloud" hint="Uses this device's built-in voice">
           <Toggle on={s.soundEnabled} onClick={() => s.setSoundEnabled(!s.soundEnabled)} />
         </Row>
       </section>
@@ -136,8 +137,6 @@ export function Settings() {
           <li>/ — focus the command bar</li>
           <li>Esc — close or clear</li>
           <li>Ctrl/Cmd+Z — undo</li>
-          <li>Alt+1..4 — switch tabs</li>
-          <li>? — this shortcut help</li>
         </ul>
       </section>
 

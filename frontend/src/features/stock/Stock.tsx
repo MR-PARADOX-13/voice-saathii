@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useOutletContext } from 'react-router-dom'
-import { ClipboardText, Package } from '@phosphor-icons/react'
+import { ClipboardText, MagnifyingGlass, Package, PencilSimple } from '@phosphor-icons/react'
 import type { ShellContext } from '@/components/AppLayout'
 import { Button } from '@/components/Button'
 import { ItemIcon } from '@/components/ItemIcon'
@@ -11,7 +12,7 @@ import { guessCategory } from '@/services/categorize'
 import { StockLevelBar } from '@/features/stock/StockLevelBar'
 
 export function Stock() {
-  const { ready, refreshKey } = useOutletContext<ShellContext>()
+  const { ready, refreshKey, headerActions } = useOutletContext<ShellContext>()
   const { products, loading } = useProducts(ready, refreshKey)
   const [search, setSearch] = useState('')
 
@@ -32,18 +33,23 @@ export function Stock() {
   }
 
   return (
-    <div className="flex flex-col gap-4 pt-4">
-      <div className="flex items-baseline justify-between">
-        <h1 className="text-title font-medium">Stock</h1>
-        <Button variant="secondary" asChild>
-          <Link to="/stock/order-list">
-            <ClipboardText size={18} weight="bold" />
-            Order list
-          </Link>
-        </Button>
-      </div>
+    <div className="flex flex-col gap-4 pb-2">
+      {headerActions &&
+        createPortal(
+          <Button variant="primary" asChild className="bg-linear-to-b from-action to-action-hover">
+            <Link to="/stock/order-list">
+              <ClipboardText size={18} weight="bold" />
+              Order list
+              <PencilSimple size={16} weight="bold" />
+            </Link>
+          </Button>,
+          headerActions,
+        )}
 
-      <TextField value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search items" aria-label="Search stock" />
+      <div className="relative">
+        <TextField value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search items" aria-label="Search stock" className="pr-11" />
+        <MagnifyingGlass size={20} aria-hidden className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-text-secondary" />
+      </div>
 
       {visible.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-(--radius-panel) border border-dashed border-rule py-12 text-center">
@@ -56,12 +62,12 @@ export function Stock() {
             <Link
               key={p.id}
               to={`/stock/${p.id}`}
-              className="tap-min flex items-center gap-3 border-b border-rule py-3 last:border-0 hover:bg-surface"
+              className="tap-min flex items-center gap-3 rounded-(--radius-control) px-1 py-2 hover:bg-surface"
             >
-              <ItemIcon category={guessCategory(p.name)} size={26} className="shrink-0 text-text-secondary" />
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <ItemIcon category={guessCategory(p.name)} size={30} className="shrink-0 text-text-secondary" />
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate text-body capitalize">{p.name}</span>
+                  <span className="truncate text-body font-medium capitalize">{p.name}</span>
                   <span className="shrink-0 text-caption text-text-muted tabular-nums">
                     {p.stock_qty} {p.unit}
                   </span>

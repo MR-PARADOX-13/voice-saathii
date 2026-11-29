@@ -19,7 +19,10 @@ const chipVariants = cva(
       },
     },
     compoundVariants: [
-      { tone: 'default', selected: true, class: 'border-action bg-action text-action-foreground' },
+      { tone: 'default', selected: true, class: 'border-action bg-action text-action-foreground hover:bg-action' },
+      { tone: 'owed', selected: true, class: 'border-owed bg-owed text-white' },
+      { tone: 'received', selected: true, class: 'border-received bg-received text-white' },
+      { tone: 'warning', selected: true, class: 'border-warning bg-warning text-white' },
     ],
     defaultVariants: { tone: 'default', selected: false },
   },

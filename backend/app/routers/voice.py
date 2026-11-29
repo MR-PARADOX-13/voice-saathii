@@ -12,6 +12,7 @@ from app.nlp.parser import compute_missing, parse_command
 from app.services import calculations
 from app.services.executor import run_intent, undo as undo_created_ref
 from app.services.replies import build_reply
+from app.services.resolve import learn_customer_alias, learn_product_alias
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
 
@@ -30,6 +31,22 @@ def _known_catalog(conn, shop_id: str) -> tuple[list[str], list[dict]]:
         ).fetchall()
     ]
     return customers, products
+
+
+def _known_aliases(conn, shop_id: str) -> tuple[dict[str, str], dict[str, str]]:
+    customer_aliases = {
+        r[0].lower(): r[1] for r in conn.execute(
+            "select a.alias, c.name from customer_aliases a join customers c on c.id = a.customer_id "
+            "where a.shop_id = %s", (shop_id,),
+        ).fetchall()
+    }
+    product_aliases = {
+        r[0].lower(): r[1] for r in conn.execute(
+            "select a.alias, p.name from product_aliases a join products p on p.id = a.product_id "
+            "where a.shop_id = %s", (shop_id,),
+        ).fetchall()
+    }
+    return customer_aliases, product_aliases
 
 
 def _insert_voice_log(conn, shop_id: str, raw_text: str, normalized: str, parsed: ParsedCommand,
@@ -71,7 +88,8 @@ def voice_command(body: VoiceCommandIn, shop: CurrentShop = Depends(get_current_
     pool = get_pool()
     with pool.connection() as conn:
         customers, products = _known_catalog(conn, shop.shop_id)
-        parsed = parse_command(body.text, customers, products, language)
+        customer_aliases, product_aliases = _known_aliases(conn, shop.shop_id)
+        parsed = parse_command(body.text, customers, products, language, customer_aliases, product_aliases)
 
         if body.dry_run:
             log_id = _insert_voice_log(conn, shop.shop_id, body.text, body.text, parsed, "query", None)
@@ -116,7 +134,8 @@ def voice_confirm(body: VoiceConfirmIn, shop: CurrentShop = Depends(get_current_
     pool = get_pool()
     with pool.connection() as conn:
         row = conn.execute(
-            "select raw_text, parsed_json, status from voice_logs where id = %s and shop_id = %s",
+            # for update: a second confirm of the same log waits here, then sees 'saved' and gets 409
+            "select raw_text, parsed_json, status from voice_logs where id = %s and shop_id = %s for update",
             (body.log_id, shop.shop_id),
         ).fetchone()
         if not row:
@@ -131,6 +150,21 @@ def voice_confirm(body: VoiceConfirmIn, shop: CurrentShop = Depends(get_current_
             parsed_dict.update(body.overrides)
         parsed_dict["missing"] = []
         parsed = ParsedCommand(**parsed_dict)
+
+        # A human just said what an ambiguous raw name actually resolves to -
+        # learn it so the same spelling/honorific doesn't get asked about
+        # again. Only when the override actually changed it to a different
+        # name: if it's unchanged, the human meant the raw text literally
+        # (e.g. a genuinely new customer), and there's nothing to alias.
+        ambiguous = parsed.ambiguous or {}
+        # Only a pick from the suggested near-matches is learned; any other
+        # typed name is a one-off correction, not "this spelling means them".
+        cust = ambiguous.get("customer", {})
+        if cust.get("raw") and parsed.customer != cust["raw"] and parsed.customer in cust.get("candidates", []):
+            learn_customer_alias(conn, shop.shop_id, cust["raw"], parsed.customer)
+        item = ambiguous.get("item", {})
+        if item.get("raw") and parsed.item != item["raw"] and parsed.item in item.get("candidates", []):
+            learn_product_alias(conn, shop.shop_id, item["raw"], parsed.item)
 
         product_match = None
         if parsed.item:

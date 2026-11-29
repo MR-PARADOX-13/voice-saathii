@@ -30,7 +30,11 @@ def format_qty(value: Optional[float]) -> str:
 
 
 def _saved_sale(parsed, result, language: str) -> str:
-    amount = format_money(parsed.amount, language)
+    # parsed.amount is the amount stated in the command itself; when it was
+    # left unsaid (a bare count like "6 maggi becha"), the executor derives
+    # the real total from the product's sell_price - use that instead.
+    total = parsed.amount if parsed.amount is not None else (result or {}).get("total")
+    amount = format_money(total, language)
     qty = format_qty(parsed.qty)
     item = (parsed.item or "saamaan").capitalize()
     unit = parsed.unit or ""
@@ -41,12 +45,20 @@ def _saved_sale(parsed, result, language: str) -> str:
     return f"{item} {qty} {unit}, {amount} ki bikri likh di."
 
 
+HINGLISH_CATEGORY = {
+    "electricity": "Bijli", "rent": "Kiraye", "salary": "Tankhwah",
+    "transport": "Transport", "food": "Chai-nashte",
+}
+
+
 def _saved_expense(parsed, language: str) -> str:
     amount = format_money(parsed.amount, language)
-    category = parsed.category or "kharcha"
+    category = parsed.category if parsed.category and parsed.category != "other" else None
     if language == "en":
-        return f"Recorded {category} expense of {amount}."
-    return f"{category} ka kharcha {amount} likh diya."
+        return f"Recorded {category + ' ' if category else ''}expense of {amount}."
+    if category in HINGLISH_CATEGORY:
+        return f"{HINGLISH_CATEGORY[category]} ka kharcha {amount} likh diya."
+    return f"Kharcha {amount} likh diya."
 
 
 def _saved_stock(parsed, language: str) -> str:
@@ -56,6 +68,22 @@ def _saved_stock(parsed, language: str) -> str:
     if language == "en":
         return f"Added {qty} {unit} {item} to stock."
     return f"{item} {qty} {unit} stock mein add kar diya."
+
+
+def _saved_stock_target(parsed, result: dict, language: str) -> str:
+    item = (parsed.item or "saamaan").capitalize()
+    unit = parsed.unit or ""
+    target = format_qty(result.get("target", parsed.qty))
+    delta = result.get("delta")
+    if language == "en":
+        base = f"{item} stock set to {target} {unit}."
+        if delta:
+            base += f" ({'added' if delta > 0 else 'removed'} {format_qty(abs(delta))} {unit})"
+        return base
+    base = f"{item} ka stock {target} {unit} kar diya."
+    if delta:
+        base += f" ({format_qty(abs(delta))} {unit} {'joda' if delta > 0 else 'ghataya'})"
+    return base
 
 
 def _saved_udhaar(parsed, language: str, given: bool) -> str:
@@ -99,6 +127,13 @@ def build_reply(intent: str, status: str, parsed, data: Optional[dict] = None) -
         return "Samajh nahi aaya. Try: '2 kilo cheeni 90 rupaye mein becha' ya 'aaj kitna kamaya'."
     if status == "needs_confirmation":
         missing = parsed.missing if parsed else []
+        ambiguous = (getattr(parsed, "ambiguous", None) or {}) if parsed else {}
+        # A near-match to more than one known name is asked about by name,
+        # never silently picked - this is the "did you mean X or Y?" case.
+        if "customer" in missing and ambiguous.get("customer", {}).get("candidates"):
+            return f"{' ya '.join(ambiguous['customer']['candidates'])}? Sahi naam batao."
+        if "item" in missing and ambiguous.get("item", {}).get("candidates"):
+            return f"{' ya '.join(ambiguous['item']['candidates'])}? Sahi item batao."
         if "amount" in missing:
             return "Kitne rupaye ka?"
         if "customer" in missing:
@@ -115,6 +150,8 @@ def build_reply(intent: str, status: str, parsed, data: Optional[dict] = None) -
         return _saved_expense(parsed, language)
     if intent == "add_stock":
         return _saved_stock(parsed, language)
+    if intent == "set_stock_target":
+        return _saved_stock_target(parsed, data, language)
     if intent == "give_udhaar":
         return _saved_udhaar(parsed, language, given=True)
     if intent == "receive_udhaar":

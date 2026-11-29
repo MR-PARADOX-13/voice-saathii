@@ -18,12 +18,29 @@ generated at build/startup time.
 
 **Demo login:** phone `9999999999`, PIN `1234` (the dashboard logs you in automatically in demo mode).
 
-## Try these commands
+## 2-minute demo script
 
-Type or speak (🎤 button, Hindi/English) any of these into the dashboard:
+Every step uses the quick-command chips above the input box: tap a chip, check the text, press
+Enter. Replies appear at the bottom and are read aloud (Settings → "Read replies aloud").
 
-| # | Command | What happens |
-|---|---|---|
+1. **Bill** — tap `Sell 2 kg rice`, then `Sell 2 packets Maggi`. Two lines appear with prices from the
+   catalog. Tap **Cash**: the bill is saved, stock drops, and the total is read aloud.
+2. **Credit** — tap `Give Ramesh ₹300 udhaar`, then `Ramesh paid ₹200`. Open **Khata**: Ramesh's balance
+   moved by +300 and −200.
+3. **Confirmation** — tap `Paid ₹500 for electricity`. The app is not sure enough to save money on its
+   own, so a sheet asks you to confirm first.
+4. **Stock** — tap `Add 10 kg rice stock`, then `Check sugar stock` (spoken answer), then
+   `Show low-stock items` (opens Stock, lowest first).
+5. **Reports** — tap `Today's total sales` for a spoken summary, then open **Reports** and switch
+   Today / Week / Month.
+6. **Undo** — tap **Undo** on any saved reply, or press Ctrl/Cmd+Z.
+
+**Demo** (sidebar, or **More** on a phone) has more sample commands and a "Reset demo data" button.
+
+## More commands to try
+
+Type or dictate (with your keyboard's own dictation — the app never records audio) any of these:
+
 | 1 | `2 kilo cheeni 90 rupaye mein becha` | Sale: cheeni, 2 kg, ₹90, cash |
 | 2 | `Ramesh ko 500 rupaye udhaar diye` | Udhaar given to Ramesh, ₹500 |
 | 3 | `Ramesh ne 200 rupaye wapas diye` | Udhaar received from Ramesh, ₹200 |
@@ -49,9 +66,8 @@ Type or speak (🎤 button, Hindi/English) any of these into the dashboard:
   own products/customers.
 - **The executor** (`backend/app/services/executor.py`) turns a parsed command into one database
   transaction (sale, expense, stock change or udhaar entry), and can undo the most recent one.
-- **The web page** is a self-contained fallback dashboard (no CDN, works offline) shown whenever a
-  built frontend isn't present; a separate React app (`frontend/`) is built by Docker and served
-  instead when it exists.
+- **The web app** (`frontend/`, React + Vite) is built by Docker and served by FastAPI at `/`. Replies
+  are spoken with the browser's built-in speech voices, so nothing leaves the device.
 
 ### API
 
@@ -71,17 +87,26 @@ All JSON, under `/api` (health is at `/health`). Errors are always `{"error": "<
 
 The intent classifier and every entity rule are trained and run entirely inside this repo: a
 TF-IDF(word 1-2gram + char_wb 2-5gram) + `LogisticRegression` model trained on `backend/app/nlp/examples.jsonl`
-(300+ labelled Hindi/Hinglish/English phrases) during `docker build`, with no calls to OpenAI, Google,
+(480 labelled Hindi/Hinglish/English phrases) during `docker build`, with no calls to OpenAI, Google,
 or any other hosted AI API. Entity extraction (amounts, quantities, items, customers, payment mode) is
 rule-based with `rapidfuzz` for matching spoken names against the shop's real products and customers.
 
 ## Running tests
 
+The backend tests **drop every table** before they run, so never point them at the compose
+database. Run them against a throwaway Postgres instead:
+
 ```
-docker compose run --rm app pytest -q
+docker compose build app
+docker network create vs-test
+docker run -d --rm --name vs-test-db --network vs-test \
+  -e POSTGRES_USER=t -e POSTGRES_PASSWORD=t -e POSTGRES_DB=t postgres:16
+docker run --rm --network vs-test -e DATABASE_URL=postgresql://t:t@vs-test-db:5432/t \
+  voicesaathii-app python -m pytest -q
+docker rm -f vs-test-db && docker network rm vs-test
 ```
 
-(Needs the `db` service; `docker compose up -d db` first if `app` isn't already running.)
+Frontend: `cd frontend && npm ci && npm test && npm run build`.
 
 ## Project structure
 

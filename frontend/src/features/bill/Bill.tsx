@@ -20,9 +20,7 @@ export function Bill() {
   const total = round2(lines.reduce((sum, l) => sum + l.total, 0))
 
   return (
-    <div className="flex flex-col gap-4 pt-4">
-      <h1 className="sr-only">Bill</h1>
-
+    <div className="flex flex-col gap-4 pb-2">
       {lines.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-(--radius-panel) border border-dashed border-rule py-12 text-center">
           <Receipt size={32} weight="bold" className="text-text-muted" />
@@ -30,7 +28,7 @@ export function Bill() {
           <p className="text-caption text-text-muted">Type or dictate items below.</p>
         </div>
       ) : (
-        <div className="flex flex-col rounded-(--radius-panel) border border-rule px-3">
+        <div className="flex flex-col gap-2.5">
           {lines.map((line, i) => (
             <LedgerRow
               key={line.id}
@@ -43,7 +41,7 @@ export function Bill() {
         </div>
       )}
 
-      <BillTotal total={total} />
+      <BillTotal total={total} itemCount={lines.length} />
       <PaymentButtons total={total} shopName={shop?.name ?? 'Shop'} onSettle={trySettle} />
     </div>
   )

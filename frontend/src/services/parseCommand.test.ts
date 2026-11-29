@@ -117,6 +117,11 @@ describe('splitClauses', () => {
 })
 
 describe('matchSettlement', () => {
+  it('treats an English credit entry with its own amount as a transaction, not a bill settlement', () => {
+    expect(matchSettlement('Give Ramesh ₹300 udhaar', CUSTOMERS)).toBeNull()
+    expect(matchSettlement('lend Sharma ji 200 on credit', CUSTOMERS)).toBeNull()
+  })
+
   it.each([
     ['paid by UPI', { mode: 'upi' }],
     ['UPI se', { mode: 'upi' }],
@@ -146,6 +151,9 @@ describe('matchNavigation', () => {
     ['open activity', '/activity'],
     ['open settings', '/settings'],
     ['show Sharma ji', '/khata/c2'],
+    ['Who owes me money?', '/khata'],
+    ['kaun kaun baaki hai', '/khata'],
+    ['Show low-stock items', '/stock'],
   ])('routes %j to %s', (clause, to) => {
     expect(matchNavigation(clause, CUSTOMERS)).toEqual({ to })
   })

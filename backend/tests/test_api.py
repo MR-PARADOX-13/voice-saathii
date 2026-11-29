@@ -158,3 +158,122 @@ def test_missing_token_rejected_when_demo_mode_off(monkeypatch):
     with pytest.raises(HTTPException) as exc_info:
         deps_module.get_current_shop(authorization=None)
     assert exc_info.value.status_code == 401
+
+
+def test_repeated_voice_command_saves_each_real_sale(client, auth_headers):
+    """The same sale said twice (two customers, or "1 maggi aur 1 maggi") is two
+    real sales - repeated text must never be merged into one."""
+    text = "1 litre tel 150 rupaye mein becha"
+    first = client.post("/api/voice/command", json={"text": text}, headers=auth_headers).json()
+    second = client.post("/api/voice/command", json={"text": text}, headers=auth_headers).json()
+    assert first["status"] == "saved" and second["status"] == "saved"
+    assert second["result"]["id"] != first["result"]["id"]
+
+
+def test_voice_sale_writes_an_audit_log_row(client, auth_headers, db_conn):
+    resp = client.post(
+        "/api/voice/command", json={"text": "3 packet maggi becha cash mein"}, headers=auth_headers,
+    ).json()
+    sale_id = resp["result"]["id"]
+    row = db_conn.execute(
+        "select action, table_name, source from audit_logs where record_id = %s", (sale_id,)
+    ).fetchone()
+    assert row == ("create", "sales", "voice")
+
+
+def test_manual_product_create_writes_an_audit_log_row(client, auth_headers, db_conn):
+    resp = client.post(
+        "/api/products",
+        json={"name": "Namkeen", "unit": "packet", "stock_qty": 10, "cost_price": 20, "sell_price": 30},
+        headers=auth_headers,
+    )
+    assert resp.status_code == 201
+    product_id = resp.json()["id"]
+    row = db_conn.execute(
+        "select action, table_name, source from audit_logs where record_id = %s", (product_id,)
+    ).fetchone()
+    assert row == ("create", "products", "manual")
+
+
+def test_voice_confirm_does_not_learn_alias_for_a_name_outside_the_suggestions(client, auth_headers, db_conn):
+    """Typing some other customer is a one-off correction - it must not teach
+    the app that "Rakesh" means them from now on."""
+    first = client.post(
+        "/api/voice/command", json={"text": "Rakesh ko 50 udhaar diya"}, headers=auth_headers,
+    ).json()
+    assert first["parsed"]["ambiguous"]["customer"]["candidates"] == ["Ramesh"]
+
+    confirm = client.post(
+        "/api/voice/confirm",
+        json={"log_id": first["log_id"], "overrides": {"customer": "Suresh"}},
+        headers=auth_headers,
+    ).json()
+    assert confirm["status"] == "saved"
+    assert db_conn.execute("select 1 from customer_aliases where lower(alias) = 'rakesh'").fetchone() is None
+
+
+def test_voice_confirm_learns_alias_for_next_time(client, auth_headers, db_conn):
+    """"Rakesh" is a near-miss of the seeded customer "Ramesh". First time,
+    the app must ask rather than guess; once a human confirms it, the same
+    spelling should resolve straight through next time, no questions asked."""
+    first = client.post(
+        "/api/voice/command", json={"text": "Rakesh ko 200 udhaar diya"}, headers=auth_headers,
+    ).json()
+    assert first["status"] == "needs_confirmation"
+    assert first["parsed"]["ambiguous"] == {"customer": {"raw": "Rakesh", "candidates": ["Ramesh"]}}
+
+    confirm = client.post(
+        "/api/voice/confirm",
+        json={"log_id": first["log_id"], "overrides": {"customer": "Ramesh"}},
+        headers=auth_headers,
+    ).json()
+    assert confirm["status"] == "saved"
+
+    alias = db_conn.execute(
+        "select c.name from customer_aliases a join customers c on c.id = a.customer_id "
+        "where lower(a.alias) = 'rakesh'"
+    ).fetchone()
+    assert alias == ("Ramesh",)
+
+    second = client.post(
+        "/api/voice/command", json={"text": "Rakesh ko 350 udhaar diya"}, headers=auth_headers,
+    ).json()
+    assert second["status"] == "saved"
+    assert second["parsed"]["customer"] == "Ramesh"
+    assert second["parsed"]["ambiguous"] is None
+
+
+def test_set_stock_target_computes_delta_from_current_stock_and_undoes_exactly(client, auth_headers, db_conn):
+    before = {p["name"]: p["stock_qty"] for p in client.get("/api/products", headers=auth_headers).json()}
+    previous = before["aata"]
+
+    resp = client.post(
+        "/api/voice/command", json={"text": "aata ka stock 123 kilo hona chahiye"}, headers=auth_headers,
+    ).json()
+    assert resp["status"] == "saved"
+    assert resp["result"]["table"] == "products"
+
+    after = {p["name"]: p["stock_qty"] for p in client.get("/api/products", headers=auth_headers).json()}
+    assert after["aata"] == 123.0
+
+    audit = db_conn.execute(
+        "select action, source, payload from audit_logs where record_id = %s order by created_at desc limit 1",
+        (resp["result"]["id"],),
+    ).fetchone()
+    assert audit[0] == "stock_set"
+    assert audit[2]["previous"] == previous
+    assert audit[2]["target"] == 123.0
+
+    # A sale made after the set (not a voice command, so undo still targets the set)
+    # must stay counted: undo reverses the change instead of restoring the old value.
+    product_id = resp["result"]["id"]
+    sale = client.post(
+        "/api/sales",
+        json={"item_name": "aata", "qty": 2, "unit": "kg", "total": 80, "payment_mode": "cash", "product_id": product_id},
+        headers=auth_headers,
+    )
+    assert sale.status_code == 201
+
+    client.post("/api/voice/undo", headers=auth_headers)
+    restored = {p["name"]: p["stock_qty"] for p in client.get("/api/products", headers=auth_headers).json()}
+    assert restored["aata"] == previous - 2

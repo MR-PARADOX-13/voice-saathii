@@ -1,16 +1,18 @@
+import { lazy } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { ThemeProvider } from '@/theme/ThemeProvider'
 import { AppLayout } from '@/components/AppLayout'
-import { Activity } from '@/features/activity/Activity'
 import { Bill } from '@/features/bill/Bill'
-import { CustomerLedger } from '@/features/khata/CustomerLedger'
-import { Khata } from '@/features/khata/Khata'
-import { OrderList } from '@/features/stock/OrderList'
-import { ProductDetail } from '@/features/stock/ProductDetail'
-import { Stock } from '@/features/stock/Stock'
-import { Reports } from '@/features/reports/Reports'
-import { Settings } from '@/features/settings/Settings'
-import { Gallery } from '@/pages/Gallery'
+
+const Activity = lazy(() => import('@/features/activity/Activity').then((m) => ({ default: m.Activity })))
+const CustomerLedger = lazy(() => import('@/features/khata/CustomerLedger').then((m) => ({ default: m.CustomerLedger })))
+const Khata = lazy(() => import('@/features/khata/Khata').then((m) => ({ default: m.Khata })))
+const OrderList = lazy(() => import('@/features/stock/OrderList').then((m) => ({ default: m.OrderList })))
+const ProductDetail = lazy(() => import('@/features/stock/ProductDetail').then((m) => ({ default: m.ProductDetail })))
+const Stock = lazy(() => import('@/features/stock/Stock').then((m) => ({ default: m.Stock })))
+const Reports = lazy(() => import('@/features/reports/Reports').then((m) => ({ default: m.Reports })))
+const Settings = lazy(() => import('@/features/settings/Settings').then((m) => ({ default: m.Settings })))
+const Gallery = lazy(() => import('@/pages/Gallery').then((m) => ({ default: m.Gallery })))
 
 function App() {
   return (

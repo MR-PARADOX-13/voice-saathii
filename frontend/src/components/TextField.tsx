@@ -11,7 +11,8 @@ export interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputEleme
 
 export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
   ({ className, label, error, id, ...props }, ref) => {
-    const fieldId = id ?? React.useId()
+    const generatedId = React.useId()
+    const fieldId = id ?? generatedId
     return (
       <div className="flex flex-col gap-1.5">
         {label && (
@@ -44,7 +45,8 @@ export interface TextAreaFieldProps extends React.TextareaHTMLAttributes<HTMLTex
 
 export const TextAreaField = React.forwardRef<HTMLTextAreaElement, TextAreaFieldProps>(
   ({ className, label, id, ...props }, ref) => {
-    const fieldId = id ?? React.useId()
+    const generatedId = React.useId()
+    const fieldId = id ?? generatedId
     return (
       <div className="flex flex-col gap-1.5">
         {label && (

@@ -46,3 +46,9 @@ def demo_token(client):
 @pytest.fixture
 def auth_headers(demo_token):
     return {"Authorization": f"Bearer {demo_token}"}
+
+
+@pytest.fixture
+def db_conn():
+    with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
+        yield conn

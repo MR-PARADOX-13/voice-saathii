@@ -4,13 +4,14 @@ import { formatAmount } from '@/components/Amount'
 import { useAuth } from '@/hooks/useAuth'
 import { useCustomers } from '@/hooks/useCustomers'
 import { useProducts } from '@/hooks/useProducts'
-import { createSale, createUdhaar, sendVoiceCommand, undoLastVoiceCommand } from '@/lib/api'
+import { confirmVoiceCommand, createSale, createUdhaar, sendVoiceCommand, undoLastVoiceCommand } from '@/lib/api'
 import { guessCategory } from '@/services/categorize'
+import { speak } from '@/lib/speech'
 import { parseCommand, type ClauseOutcome } from '@/services/parseCommand'
 import { useBillStore } from '@/stores/billStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useSnackbarStore } from '@/stores/snackbarStore'
-import type { Product } from '@/types'
+import type { Product, VoiceCommandResult } from '@/types'
 import type { SettleChoice } from '@/types/bill'
 
 function round2(n: number): number {
@@ -35,9 +36,43 @@ export function useCommandProcessor() {
   const [stamp, setStamp] = useState<'paid' | 'credit' | null>(null)
   const [unclear, setUnclear] = useState<{ rawText: string; guess: string | null; candidates: Product[] } | null>(null)
   const [pendingSettle, setPendingSettle] = useState<SettleChoice | null>(null)
+  const [pendingConfirm, setPendingConfirm] = useState<VoiceCommandResult | null>(null)
 
   function bump() {
     setRefreshKey((k) => k + 1)
+  }
+
+  function say(shouldSpeak: boolean, text: string) {
+    const { soundEnabled, replyLanguage } = useSettingsStore.getState()
+    if (shouldSpeak && soundEnabled) speak(text, replyLanguage)
+  }
+
+  function handleBackendResult(r: VoiceCommandResult) {
+    if (r.status === 'needs_confirmation') {
+      setPendingConfirm(r)
+      return
+    }
+    setPendingConfirm(null)
+    say(r.speak, r.reply_text)
+    if (r.status === 'saved') {
+      show(r.reply_text, async () => {
+        await undoLastVoiceCommand()
+        bump()
+      })
+      bump()
+    } else {
+      show(r.reply_text)
+    }
+  }
+
+  async function submitConfirm(overrides: Record<string, unknown>) {
+    if (!pendingConfirm) return
+    try {
+      handleBackendResult(await confirmVoiceCommand(pendingConfirm.log_id, overrides))
+    } catch (err) {
+      setPendingConfirm(null)
+      show(err instanceof Error ? err.message : 'Could not save. Try again.')
+    }
   }
 
   async function handleOutcome(outcome: ClauseOutcome) {
@@ -61,19 +96,9 @@ export function useCommandProcessor() {
         show('Reminders Khata se bhejo.')
         navigate('/khata')
         return
-      case 'backend': {
-        const r = outcome.result
-        if (r.status === 'saved') {
-          show(r.reply_text, async () => {
-            await undoLastVoiceCommand()
-            bump()
-          })
-          bump()
-        } else {
-          show(r.reply_text)
-        }
+      case 'backend':
+        handleBackendResult(outcome.result)
         return
-      }
     }
   }
 
@@ -124,6 +149,8 @@ export function useCommandProcessor() {
 
     setStamp(choice.mode === 'udhaar' || choice.splitAmount != null ? 'credit' : 'paid')
     show(`Bill settled, ${formatAmount(billTotal)}.`)
+    const totalWord = useSettingsStore.getState().replyLanguage === 'en' ? 'Total' : 'Kul'
+    say(true, `${totalWord} ${formatAmount(billTotal)}.`)
     clearBill()
     bump()
     window.setTimeout(() => setStamp(null), 1500)
@@ -154,5 +181,8 @@ export function useCommandProcessor() {
     pickCandidate,
     pendingSettle,
     cancelPendingSettle: () => setPendingSettle(null),
+    pendingConfirm,
+    submitConfirm,
+    dismissConfirm: () => setPendingConfirm(null),
   }
 }
