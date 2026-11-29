@@ -1,5 +1,7 @@
-export function formatMoney(amount: number): string {
-  const value = Math.round(amount)
-  const sign = value < 0 ? '-' : ''
-  return `${sign}₹${Math.abs(value).toLocaleString('en-IN')}`
+const OVERDUE_DAYS = 30
+
+export function isOverdue(lastPaymentAt: string | null): boolean {
+  if (!lastPaymentAt) return true
+  const days = (Date.now() - new Date(lastPaymentAt).getTime()) / 86_400_000
+  return days > OVERDUE_DAYS
 }

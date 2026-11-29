@@ -14,13 +14,17 @@ def list_customers(shop: CurrentShop = Depends(get_current_shop)) -> list[Custom
     with get_pool().connection() as conn:
         rows = conn.execute(
             "select c.id, c.name, c.phone, c.created_at, "
-            "coalesce(sum(case when u.kind = 'given' then u.amount else -u.amount end), 0) as balance "
+            "coalesce(sum(case when u.kind = 'given' then u.amount else -u.amount end), 0) as balance, "
+            "max(case when u.kind = 'received' then u.created_at end) as last_payment_at "
             "from customers c left join udhaar_entries u on u.customer_id = c.id "
             "where c.shop_id = %s group by c.id order by balance desc",
             (shop.shop_id,),
         ).fetchall()
     return [
-        CustomerOut(id=str(r[0]), name=r[1], phone=r[2], created_at=r[3], balance=max(float(r[4]), 0.0))
+        CustomerOut(
+            id=str(r[0]), name=r[1], phone=r[2], created_at=r[3],
+            balance=max(float(r[4]), 0.0), last_payment_at=r[5],
+        )
         for r in rows
     ]
 

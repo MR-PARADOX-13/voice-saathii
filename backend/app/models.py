@@ -75,6 +75,7 @@ class CustomerOut(BaseModel):
     phone: Optional[str]
     balance: float
     created_at: datetime
+    last_payment_at: Optional[datetime] = None
 
 
 class LedgerEntryOut(BaseModel):
@@ -220,6 +221,8 @@ class DailyReportRow(BaseModel):
     sales: float
     expenses: float
     profit: float
+    credit_given: float
+    credit_received: float
 
 
 # ---- generic error ----

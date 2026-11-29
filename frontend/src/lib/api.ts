@@ -1,4 +1,18 @@
-import type { ApiError, DashboardSummary, Shop, VoiceCommandResult, VoiceLog } from '@/types'
+import type {
+  ApiError,
+  Customer,
+  DailyReportRow,
+  DashboardSummary,
+  LedgerEntry,
+  Product,
+  ProductPatch,
+  Sale,
+  SaleInput,
+  Shop,
+  UdhaarInput,
+  VoiceCommandResult,
+  VoiceLog,
+} from '@/types'
 
 const TOKEN_KEY = 'voicesaathi_token'
 
@@ -55,4 +69,36 @@ export function getVoiceHistory(limit = 10): Promise<VoiceLog[]> {
 
 export function getDashboardSummary(): Promise<DashboardSummary> {
   return request('/api/dashboard/summary')
+}
+
+export function getCustomers(): Promise<Customer[]> {
+  return request('/api/customers')
+}
+
+export function getProducts(): Promise<Product[]> {
+  return request('/api/products')
+}
+
+export function getDailyReports(from: string, to: string): Promise<DailyReportRow[]> {
+  return request(`/api/reports/daily?from=${from}&to=${to}`)
+}
+
+export function createSale(input: SaleInput): Promise<Sale> {
+  return request('/api/sales', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function createUdhaar(input: UdhaarInput): Promise<unknown> {
+  return request('/api/udhaar', { method: 'POST', body: JSON.stringify(input) })
+}
+
+export function getCustomerLedger(customerId: string): Promise<LedgerEntry[]> {
+  return request(`/api/customers/${customerId}/ledger`)
+}
+
+export function updateProduct(id: string, patch: ProductPatch): Promise<Product> {
+  return request(`/api/products/${id}`, { method: 'PATCH', body: JSON.stringify(patch) })
+}
+
+export function adjustStock(id: string, qtyChange: number, note?: string): Promise<Product> {
+  return request(`/api/products/${id}/stock`, { method: 'POST', body: JSON.stringify({ qty_change: qtyChange, note }) })
 }

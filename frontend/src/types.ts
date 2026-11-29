@@ -46,6 +46,15 @@ export interface DayPoint {
   expenses: number
 }
 
+export interface DailyReportRow {
+  date: string
+  sales: number
+  expenses: number
+  profit: number
+  credit_given: number
+  credit_received: number
+}
+
 export interface Debtor {
   name: string
   balance: number
@@ -63,6 +72,27 @@ export interface TopItem {
   total: number
 }
 
+export interface Customer {
+  id: string
+  name: string
+  phone: string | null
+  balance: number
+  created_at: string
+  last_payment_at: string | null
+}
+
+export interface Product {
+  id: string
+  name: string
+  unit: string
+  stock_qty: number
+  cost_price: number | null
+  sell_price: number | null
+  low_stock_at: number
+  is_low_stock: boolean
+  created_at: string
+}
+
 export interface DashboardSummary {
   date: string
   sales_total: number
@@ -76,6 +106,57 @@ export interface DashboardSummary {
   top_items: TopItem[]
   sales_by_payment_mode: Record<string, number>
   last_7_days: DayPoint[]
+}
+
+export interface SaleInput {
+  item_name: string
+  qty: number
+  unit?: string
+  unit_price?: number
+  total: number
+  payment_mode: 'cash' | 'upi' | 'udhaar'
+  customer_name?: string
+  customer_id?: string
+  product_id?: string
+}
+
+export interface ProductPatch {
+  name?: string
+  unit?: string
+  cost_price?: number
+  sell_price?: number
+  low_stock_at?: number
+}
+
+export interface LedgerEntry {
+  id: string
+  kind: 'given' | 'received'
+  amount: number
+  note: string | null
+  created_at: string
+  running_balance: number
+}
+
+export interface Sale {
+  id: string
+  product_id: string | null
+  item_name: string
+  qty: number
+  unit: string | null
+  unit_price: number | null
+  total: number
+  payment_mode: string
+  customer_id: string | null
+  source: string
+  created_at: string
+}
+
+export interface UdhaarInput {
+  customer_name?: string
+  customer_id?: string
+  kind: 'given' | 'received'
+  amount: number
+  note?: string
 }
 
 export interface ApiError {

@@ -5,6 +5,27 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>VoiceSaathi AI</title>
+    <script>
+      (function () {
+        try {
+          var stored = JSON.parse(localStorage.getItem('voicesaathi-settings') || '{}')
+          var pref = (stored.state && stored.state.theme) || 'system'
+          var resolved =
+            pref === 'system'
+              ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+              : pref
+          document.documentElement.setAttribute('data-theme', resolved)
+          if (stored.state && stored.state.highContrast) {
+            document.documentElement.setAttribute('data-contrast', 'high')
+          }
+          if (stored.state && stored.state.textSize) {
+            document.documentElement.setAttribute('data-text-size', stored.state.textSize)
+          }
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light')
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

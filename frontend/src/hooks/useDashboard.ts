@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getDashboardSummary, getVoiceHistory } from '@/lib/api'
 import type { DashboardSummary, VoiceLog } from '@/types'
 
-export function useDashboard(ready: boolean) {
+export function useDashboard(ready: boolean, refreshKey = 0) {
   const [summary, setSummary] = useState<DashboardSummary | null>(null)
   const [history, setHistory] = useState<VoiceLog[]>([])
   const [loading, setLoading] = useState(true)
@@ -19,7 +19,7 @@ export function useDashboard(ready: boolean) {
 
   useEffect(() => {
     if (ready) refresh()
-  }, [ready, refresh])
+  }, [ready, refreshKey, refresh])
 
   return { summary, history, loading, refresh }
 }

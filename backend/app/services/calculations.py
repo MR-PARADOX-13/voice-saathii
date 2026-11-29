@@ -125,6 +125,24 @@ def _daily_totals(conn, shop_id: str, start: datetime, end: datetime) -> tuple[d
     return sales_by_day, expenses_by_day
 
 
+def _daily_udhaar_totals(conn, shop_id: str, start: datetime, end: datetime) -> tuple[dict, dict]:
+    """One grouped query for credit given/received over [start, end), bucketed by IST day."""
+    rows = conn.execute(
+        "select (created_at at time zone 'Asia/Kolkata')::date as day, kind, sum(amount) "
+        "from udhaar_entries where shop_id = %s and created_at >= %s and created_at < %s "
+        "group by day, kind",
+        (shop_id, start, end),
+    ).fetchall()
+    given_by_day: dict = {}
+    received_by_day: dict = {}
+    for day, kind, total in rows:
+        if kind == "given":
+            given_by_day[day] = float(total)
+        else:
+            received_by_day[day] = float(total)
+    return given_by_day, received_by_day
+
+
 def last_7_days(conn, shop_id: str) -> list[dict]:
     today = today_ist()
     start, _ = day_bounds(today - timedelta(days=6))
@@ -166,6 +184,7 @@ def daily_report(conn, shop_id: str, from_day: date, to_day: date) -> list[dict]
     start, _ = day_bounds(from_day)
     _, end = day_bounds(to_day)
     sales_by_day, expenses_by_day = _daily_totals(conn, shop_id, start, end)
+    given_by_day, received_by_day = _daily_udhaar_totals(conn, shop_id, start, end)
     out = []
     day = from_day
     while day <= to_day:
@@ -176,6 +195,8 @@ def daily_report(conn, shop_id: str, from_day: date, to_day: date) -> list[dict]
             "sales": sales,
             "expenses": expenses,
             "profit": sales - expenses,
+            "credit_given": given_by_day.get(day, 0.0),
+            "credit_received": received_by_day.get(day, 0.0),
         })
         day += timedelta(days=1)
     return out
