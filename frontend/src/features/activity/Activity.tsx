@@ -2,7 +2,9 @@ import { useOutletContext } from 'react-router-dom'
 import type { ShellContext } from '@/components/AppLayout'
 import { Button } from '@/components/Button'
 import { Skeleton } from '@/components/Skeleton'
+import { useDashboard } from '@/hooks/useDashboard'
 import { useVoiceHistory } from '@/hooks/useVoiceHistory'
+import { formatAmount } from '@/components/Amount'
 import { undoLastVoiceCommand } from '@/lib/api'
 import { useSnackbarStore } from '@/stores/snackbarStore'
 
@@ -39,7 +41,7 @@ function EmptyActivityIllustration() {
 const RELATIVE = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
 function timeAgo(iso: string): string {
-  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  const minutes = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000))
   if (minutes < 60) return RELATIVE.format(-minutes, 'minute')
   if (minutes < 60 * 24) return RELATIVE.format(-Math.round(minutes / 60), 'hour')
   return RELATIVE.format(-Math.round(minutes / 1440), 'day')
@@ -48,6 +50,7 @@ function timeAgo(iso: string): string {
 export function Activity() {
   const { ready, refreshKey } = useOutletContext<ShellContext>()
   const { history, loading, refresh } = useVoiceHistory(ready, refreshKey)
+  const { summary } = useDashboard(ready, refreshKey)
   const show = useSnackbarStore((s) => s.show)
 
   async function undoMostRecent() {
@@ -66,15 +69,15 @@ export function Activity() {
     )
   }
 
-  const today = new Date().toDateString()
-  const savedToday = history.filter((l) => l.status === 'saved' && new Date(l.created_at).toDateString() === today).length
+  const sold = summary?.sales_total ?? 0
+  const spent = summary?.expenses_total ?? 0
 
   return (
     <div className="grid gap-6 pb-2 lg:grid-cols-2">
       <div className="flex flex-col items-center justify-center gap-3 py-10 text-center">
         <EmptyActivityIllustration />
         <p className="text-body font-medium text-text">
-          {savedToday === 0 ? 'No transactions done today' : `${savedToday} transaction${savedToday === 1 ? '' : 's'} saved today`}
+          {sold === 0 && spent === 0 ? 'No transactions done today' : `Today: ${formatAmount(sold)} sold, ${formatAmount(spent)} spent`}
         </p>
         {history.length === 0 && <p className="text-caption text-text-muted">What you say or type will show up here.</p>}
       </div>

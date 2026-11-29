@@ -20,21 +20,27 @@ export function ConfirmSheet({
   onOpenChange,
 }: {
   result: VoiceCommandResult
-  onConfirm: (overrides: Record<string, unknown>) => void
+  onConfirm: (overrides: Record<string, unknown>) => Promise<void>
   onOpenChange: (open: boolean) => void
 }) {
   const fields = result.parsed.missing
   const [values, setValues] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
   const allFilled = fields.every((f) => values[f]?.trim())
 
-  function submit() {
+  async function submit() {
     const overrides: Record<string, unknown> = {}
     for (const field of fields) {
       const raw = values[field]?.trim()
       if (!raw) continue
       overrides[field] = FIELD_CONFIG[field]?.number ? parseFloat(raw) : raw
     }
-    onConfirm(overrides)
+    setBusy(true)
+    try {
+      await onConfirm(overrides)
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -59,7 +65,7 @@ export function ConfirmSheet({
             />
           )
         })}
-        <Button variant="primary" size="primary" disabled={!allFilled} onClick={submit}>
+        <Button variant="primary" size="primary" disabled={!allFilled || busy} onClick={submit}>
           Confirm
         </Button>
       </SheetContent>

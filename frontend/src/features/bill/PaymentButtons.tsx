@@ -17,9 +17,9 @@ const CashIcon = (
 )
 
 const UpiIcon = (
-  <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden fill="#211e18">
-    <path d="M8 18V8h10M54 8h10v10M64 54v10H54M18 64H8V54" fill="none" stroke="#211e18" strokeWidth="3" strokeLinecap="round" />
-    <path d="M15 15h14v14H15zM43 15h14v14H43zM15 43h14v14H15z" fill="none" stroke="#211e18" strokeWidth="3" />
+  <svg width="72" height="72" viewBox="0 0 72 72" aria-hidden fill="currentColor" className="text-text">
+    <path d="M8 18V8h10M54 8h10v10M64 54v10H54M18 64H8V54" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    <path d="M15 15h14v14H15zM43 15h14v14H43zM15 43h14v14H15z" fill="none" stroke="currentColor" strokeWidth="3" />
     <path d="M20 20h4v4h-4zM48 20h4v4h-4zM20 48h4v4h-4zM34 15h4v6h-4zM34 26h4v4h-4zM15 34h6v4h-6zM26 34h12v4H26zM43 34h4v6h-4zM51 34h6v4h-6zM34 43h6v4h-6zM43 45h6v4h-6zM52 43h5v8h-5zM34 51h4v6h-4zM43 53h4v4h-4zM51 55h6v2h-6z" />
   </svg>
 )

@@ -60,8 +60,12 @@ export function useCommandProcessor() {
 
   async function submitConfirm(overrides: Record<string, unknown>) {
     if (!pendingConfirm) return
-    const r = await confirmVoiceCommand(pendingConfirm.log_id, overrides)
-    handleBackendResult(r)
+    try {
+      handleBackendResult(await confirmVoiceCommand(pendingConfirm.log_id, overrides))
+    } catch (err) {
+      setPendingConfirm(null)
+      show(err instanceof Error ? err.message : 'Could not save. Try again.')
+    }
   }
 
   async function handleOutcome(outcome: ClauseOutcome) {

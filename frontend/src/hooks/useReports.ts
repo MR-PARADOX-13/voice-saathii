@@ -37,6 +37,8 @@ export function useReports(ready: boolean, days: number, refreshKey = 0) {
         setModesByDay(totalsByDay(sales))
         setLoading(false)
       }
+    }).catch(() => {
+      if (!cancelled) setLoading(false)
     })
     return () => {
       cancelled = true

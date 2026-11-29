@@ -1,10 +1,11 @@
 import { Suspense, useLayoutEffect, useRef, useState } from 'react'
-import { Outlet, useSearchParams } from 'react-router-dom'
+import { Outlet, useLocation, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/Button'
 import { CommandBar } from '@/components/CommandBar'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/Dialog'
 import { DemoPanel } from '@/components/DemoPanel'
 import { PageHeader } from '@/components/PageHeader'
+import { RouteErrorBoundary } from '@/components/RouteErrorBoundary'
 import { SideNav } from '@/components/SideNav'
 import { SnackbarHost } from '@/components/Snackbar'
 import { Stamp } from '@/components/Stamp'
@@ -32,6 +33,7 @@ export function AppLayout() {
   const [demoOpen, setDemoOpen] = useState(false)
   const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(null)
   const [searchParams] = useSearchParams()
+  const { pathname } = useLocation()
   const showDemo = searchParams.get('demo') !== '0'
 
   // The command bar + bottom tabs are sticky-pinned over the content, with a
@@ -58,9 +60,11 @@ export function AppLayout() {
       <div className="flex min-h-dvh flex-1 flex-col">
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 lg:px-8" style={{ paddingBottom: overlayHeight }}>
           <PageHeader shopName={shopName} actionsRef={setHeaderActions} />
-          <Suspense fallback={null}>
-            <Outlet context={context} />
-          </Suspense>
+          <RouteErrorBoundary key={pathname}>
+            <Suspense fallback={null}>
+              <Outlet context={context} />
+            </Suspense>
+          </RouteErrorBoundary>
         </main>
 
         <div ref={overlayRef} className="sticky bottom-0 z-10 flex flex-col bg-surface">

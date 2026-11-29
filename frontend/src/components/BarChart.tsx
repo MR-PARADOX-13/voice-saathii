@@ -29,6 +29,9 @@ export function BarChart({ data, series }: { data: BarChartPoint[]; series: BarS
   const max = niceMax(Math.max(TICKS, ...data.flatMap((d) => series.map((s) => d.values[s.key] ?? 0))))
   const ticks = Array.from({ length: TICKS + 1 }, (_, i) => (max / TICKS) * (TICKS - i))
   const bandWidth = 100 / Math.max(data.length, 1)
+  // At most ~7 date labels, so a 30-day range stays readable.
+  const labelStep = Math.ceil(data.length / 7)
+  const dense = data.length > 10
 
   return (
     <div className="relative">
@@ -54,7 +57,7 @@ export function BarChart({ data, series }: { data: BarChartPoint[]; series: BarS
               onMouseLeave={() => setActive((a) => (a === i ? null : a))}
               onFocus={() => setActive(i)}
               onBlur={() => setActive((a) => (a === i ? null : a))}
-              className="relative flex flex-1 items-end justify-center gap-1 px-1 outline-none"
+              className={`relative flex min-w-0 flex-1 items-end justify-center outline-none ${dense ? 'gap-px px-px' : 'gap-1 px-1'}`}
             >
               {series.map((s) => {
                 const value = point.values[s.key] ?? 0
@@ -75,9 +78,9 @@ export function BarChart({ data, series }: { data: BarChartPoint[]; series: BarS
       </div>
 
       <div className="flex pl-10">
-        {data.map((point) => (
-          <span key={point.label} style={{ width: `${bandWidth}%` }} className="truncate pt-1 text-center text-caption text-text-secondary">
-            {point.label}
+        {data.map((point, i) => (
+          <span key={point.label} style={{ width: `${bandWidth}%` }} className="min-w-0 shrink-0 pt-1 text-center text-caption whitespace-nowrap text-text-secondary">
+            {i % labelStep === 0 ? point.label : ''}
           </span>
         ))}
       </div>
