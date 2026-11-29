@@ -244,13 +244,16 @@ def undo(conn, shop_id: str, created_ref: dict[str, Any]) -> None:
             conn.execute("delete from udhaar_entries where id = %s and shop_id = %s", (entry_id, shop_id))
             log_audit(conn, shop_id, "delete", "udhaar_entries", entry_id, "undo")
     elif table == "products":
-        if "previous" in created_ref and ids:
-            conn.execute("update products set stock_qty = %s where id = %s", (created_ref["previous"], ids[0]))
-            log_audit(conn, shop_id, "undo_stock_set", "products", ids[0], "undo",
-                      {"restored_to": created_ref["previous"]})
+        if "delta" in created_ref and ids:
+            # Reverse the change, not the value: sales made since the set must stay counted.
+            conn.execute(
+                "update products set stock_qty = stock_qty - %s where id = %s and shop_id = %s",
+                (created_ref["delta"], ids[0], shop_id),
+            )
+            log_audit(conn, shop_id, "undo_stock_set", "products", ids[0], "undo", {"delta": created_ref["delta"]})
         # Otherwise this is add_stock's relative add: we don't know the exact
         # qty delta reliably once more changes may have happened, so undo for
         # that case is intentionally a no-op beyond marking the log undone
         # (handled by the caller). set_stock_target above is exact, since its
-        # created_ref carries the stock level from right before the change.
+        # created_ref carries the delta it applied.
         pass

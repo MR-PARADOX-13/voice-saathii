@@ -49,20 +49,6 @@ def _known_aliases(conn, shop_id: str) -> tuple[dict[str, str], dict[str, str]]:
     return customer_aliases, product_aliases
 
 
-DUPLICATE_WINDOW_SECONDS = 5
-
-
-def _recent_duplicate(conn, shop_id: str, raw_text: str) -> Optional[tuple]:
-    """A 'saved' voice log for the exact same text in the last few seconds -
-    almost certainly a double-tap or a network retry, not a second real sale."""
-    return conn.execute(
-        "select id, created_ref from voice_logs where shop_id = %s and status = 'saved' "
-        "and raw_text = %s and created_at > now() - interval '1 second' * %s "
-        "order by created_at desc limit 1",
-        (shop_id, raw_text, DUPLICATE_WINDOW_SECONDS),
-    ).fetchone()
-
-
 def _insert_voice_log(conn, shop_id: str, raw_text: str, normalized: str, parsed: ParsedCommand,
                        status: str, created_ref: Optional[dict]) -> str:
     row = conn.execute(
@@ -131,18 +117,6 @@ def voice_command(body: VoiceCommandIn, shop: CurrentShop = Depends(get_current_
             return VoiceCommandOut(status="query", log_id=log_id, parsed=parsed, result=data,
                                     reply_text=reply, speak=True)
 
-        dup = _recent_duplicate(conn, shop.shop_id, body.text)
-        if dup:
-            dup_log_id, created_ref = dup
-            created_ref = dict(created_ref)
-            warning = created_ref.pop("warning", None)
-            reply = build_reply(parsed.intent, "saved", parsed, created_ref)
-            return VoiceCommandOut(
-                status="saved", log_id=str(dup_log_id), parsed=parsed,
-                result={"table": created_ref["table"], "id": created_ref["ids"][0]},
-                reply_text=reply, speak=True, warning=warning,
-            )
-
         with conn.transaction():
             created_ref = run_intent(conn, shop.shop_id, parsed)
         warning = created_ref.pop("warning", None)
@@ -160,7 +134,8 @@ def voice_confirm(body: VoiceConfirmIn, shop: CurrentShop = Depends(get_current_
     pool = get_pool()
     with pool.connection() as conn:
         row = conn.execute(
-            "select raw_text, parsed_json, status from voice_logs where id = %s and shop_id = %s",
+            # for update: a second confirm of the same log waits here, then sees 'saved' and gets 409
+            "select raw_text, parsed_json, status from voice_logs where id = %s and shop_id = %s for update",
             (body.log_id, shop.shop_id),
         ).fetchone()
         if not row:
@@ -182,12 +157,14 @@ def voice_confirm(body: VoiceConfirmIn, shop: CurrentShop = Depends(get_current_
         # name: if it's unchanged, the human meant the raw text literally
         # (e.g. a genuinely new customer), and there's nothing to alias.
         ambiguous = parsed.ambiguous or {}
-        cust_raw = ambiguous.get("customer", {}).get("raw")
-        if cust_raw and parsed.customer and parsed.customer != cust_raw:
-            learn_customer_alias(conn, shop.shop_id, cust_raw, parsed.customer)
-        item_raw = ambiguous.get("item", {}).get("raw")
-        if item_raw and parsed.item and parsed.item != item_raw:
-            learn_product_alias(conn, shop.shop_id, item_raw, parsed.item)
+        # Only a pick from the suggested near-matches is learned; any other
+        # typed name is a one-off correction, not "this spelling means them".
+        cust = ambiguous.get("customer", {})
+        if cust.get("raw") and parsed.customer != cust["raw"] and parsed.customer in cust.get("candidates", []):
+            learn_customer_alias(conn, shop.shop_id, cust["raw"], parsed.customer)
+        item = ambiguous.get("item", {})
+        if item.get("raw") and parsed.item != item["raw"] and parsed.item in item.get("candidates", []):
+            learn_product_alias(conn, shop.shop_id, item["raw"], parsed.item)
 
         product_match = None
         if parsed.item:

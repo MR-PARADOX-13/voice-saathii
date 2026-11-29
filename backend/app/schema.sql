@@ -85,8 +85,8 @@ create index if not exists udhaar_shop_created_idx on udhaar_entries (shop_id, c
 
 -- Learned spelling/transliteration variants ("sharma ji" -> the customer
 -- actually named "Sharma"), so a name resolve.py once had to ask about gets
--- recognized immediately next time. Looked up today; nothing writes to these
--- yet - a "teach this spelling" step is a deliberately deferred follow-up.
+-- recognized immediately next time. Written by /api/voice/confirm when the
+-- shopkeeper picks one of the suggested near-matches.
 create table if not exists product_aliases (
     id uuid primary key default gen_random_uuid(),
     shop_id uuid not null references shops(id) on delete cascade,
