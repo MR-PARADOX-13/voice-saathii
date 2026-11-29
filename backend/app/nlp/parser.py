@@ -59,7 +59,7 @@ def parse_command(
 
     qty, unit, qty_token_index = entities.extract_qty_unit(tokens, intent)
     amount = entities.extract_amount(tokens, exclude_index=qty_token_index)
-    customer_raw = entities.extract_customer_raw(tokens)
+    customer_raw = entities.extract_customer_raw(tokens, intent)
     payment_mode = entities.extract_payment_mode(normalized)
     category = entities.extract_category(normalized) if intent == "add_expense" else None
 

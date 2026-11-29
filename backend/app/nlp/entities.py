@@ -6,7 +6,7 @@ UNIT_WORDS = {"kg", "g", "litre", "packet", "pcs", "dozen"}
 
 NUMBER_RE = re.compile(r"^\d+(\.\d+)?$")
 
-CUSTOMER_SKIP = {"customer", "grahak", "mujhe", "humein", "usko", "unko"}
+CUSTOMER_SKIP = {"customer", "grahak", "mujhe", "humein", "usko", "unko", "me", "i", "credit", "udhaar", "the"}
 HONORIFIC_SUFFIXES = {"ji", "bhai", "bhaiya", "sahab", "sahib", "madam", "sir"}
 
 PAYMENT_UDHAAR_PHRASES = ["udhaar", "credit", "baad mein", "khaate mein", "khaate"]
@@ -32,6 +32,9 @@ ITEM_STOPWORDS = {
     "kitne", "batao", "bachi", "bacha", "bache", "dikhao", "check", "karo",
     "baaki", "hisaab", "aaj", "ka", "sale", "ki", "ke",
     "hona", "chahiye", "tak", "lao", "laao", "target",
+    # English command verbs/fillers, so "sell 2 kg rice" leaves just "rice"
+    "sell", "sells", "selling", "add", "added", "show", "items", "item", "left",
+    "how", "much", "many", "in", "the", "my", "i", "please",
 } | HONORIFIC_SUFFIXES
 
 
@@ -103,7 +106,24 @@ def _resolve_name_token(tokens: list[str], idx: int) -> Optional[str]:
     return candidate
 
 
-def extract_customer_raw(tokens: list[str]) -> Optional[str]:
+# English credit sentences put the name next to the verb, not before "ko"/"ne":
+# "Ramesh paid 200", "give Ramesh 300 udhaar".
+ENGLISH_PAYER_VERBS = {"paid", "returned"}
+ENGLISH_GIVE_VERBS = {"give", "gave", "lend", "lent"}
+CREDIT_INTENTS = {"give_udhaar", "receive_udhaar", "query_balance"}
+
+
+def extract_customer_raw(tokens: list[str], intent: Optional[str] = None) -> Optional[str]:
+    if intent in CREDIT_INTENTS:
+        for i, tok in enumerate(tokens):
+            if tok in ENGLISH_PAYER_VERBS and i > 0:
+                candidate = _resolve_name_token(tokens, i - 1)
+                if candidate:
+                    return candidate
+            if tok in ENGLISH_GIVE_VERBS and i + 1 < len(tokens):
+                candidate = tokens[i + 1]
+                if candidate not in CUSTOMER_SKIP and not is_number(candidate):
+                    return candidate
     for i, tok in enumerate(tokens):
         if tok in ("ko", "ne", "se") and i > 0:
             candidate = _resolve_name_token(tokens, i - 1)

@@ -404,3 +404,77 @@
 {"text": "aata ka stock 60 kilo tak lao", "intent": "set_stock_target"}
 {"text": "maggi stock 40 packet hona chahiye", "intent": "set_stock_target"}
 {"text": "tel ka stock 30 litre hona chahiye", "intent": "set_stock_target"}
+{"text": "sell 3 kg aata", "intent": "add_sale"}
+{"text": "sell 1 litre oil", "intent": "add_sale"}
+{"text": "sell 5 eggs", "intent": "add_sale"}
+{"text": "sell 2 packet chai patti", "intent": "add_sale"}
+{"text": "sell half kg sugar", "intent": "add_sale"}
+{"text": "sell 4 packets biscuit for 40 rupees", "intent": "add_sale"}
+{"text": "sell 1 dozen eggs", "intent": "add_sale"}
+{"text": "sell 2 litre milk cash", "intent": "add_sale"}
+{"text": "selling 3 kg rice to a customer", "intent": "add_sale"}
+{"text": "sell 1 kg tea on upi", "intent": "add_sale"}
+{"text": "sell 6 packets maggi", "intent": "add_sale"}
+{"text": "sell 500 g dal", "intent": "add_sale"}
+{"text": "add 200 rupees expense", "intent": "add_expense"}
+{"text": "add expense of 300 rupees for rent", "intent": "add_expense"}
+{"text": "add ₹80 expense for tea", "intent": "add_expense"}
+{"text": "expense 500 rupees transport", "intent": "add_expense"}
+{"text": "paid 1000 rupees for rent", "intent": "add_expense"}
+{"text": "paid ₹250 for transport", "intent": "add_expense"}
+{"text": "paid 700 for salary", "intent": "add_expense"}
+{"text": "add 50 rupees expense", "intent": "add_expense"}
+{"text": "spent ₹120 on snacks", "intent": "add_expense"}
+{"text": "record an expense of 400 rupees", "intent": "add_expense"}
+{"text": "paid ₹900 for the light bill", "intent": "add_expense"}
+{"text": "add ₹60 expense for auto", "intent": "add_expense"}
+{"text": "Suresh paid 500", "intent": "receive_udhaar"}
+{"text": "Priya paid ₹100", "intent": "receive_udhaar"}
+{"text": "Ramesh paid back 300 rupees", "intent": "receive_udhaar"}
+{"text": "Sharma ji paid 1000", "intent": "receive_udhaar"}
+{"text": "received 200 from Suresh", "intent": "receive_udhaar"}
+{"text": "Priya returned 150 rupees", "intent": "receive_udhaar"}
+{"text": "got 400 rupees from Ramesh", "intent": "receive_udhaar"}
+{"text": "Mohan paid ₹50 of his dues", "intent": "receive_udhaar"}
+{"text": "Gupta ji paid 250 rupees today", "intent": "receive_udhaar"}
+{"text": "Suresh cleared 600 rupees of credit", "intent": "receive_udhaar"}
+{"text": "give Suresh 200 udhaar", "intent": "give_udhaar"}
+{"text": "give Priya ₹100 on credit", "intent": "give_udhaar"}
+{"text": "give Mohan 500 rupees credit", "intent": "give_udhaar"}
+{"text": "lend Suresh 300 rupees", "intent": "give_udhaar"}
+{"text": "give credit of 250 to Priya", "intent": "give_udhaar"}
+{"text": "give Sharma ji ₹400 udhaar", "intent": "give_udhaar"}
+{"text": "put 150 rupees on Priya's account", "intent": "give_udhaar"}
+{"text": "give Gupta ji 700 on khata", "intent": "give_udhaar"}
+{"text": "give Ramesh ₹50 credit", "intent": "give_udhaar"}
+{"text": "write 120 rupees udhaar for Suresh", "intent": "give_udhaar"}
+{"text": "add 5 kg sugar stock", "intent": "add_stock"}
+{"text": "add 20 packets maggi to stock", "intent": "add_stock"}
+{"text": "add 10 litre oil stock", "intent": "add_stock"}
+{"text": "add 12 eggs to stock", "intent": "add_stock"}
+{"text": "stock add 3 kg tea", "intent": "add_stock"}
+{"text": "add 25 kg flour stock", "intent": "add_stock"}
+{"text": "received 10 kg rice stock", "intent": "add_stock"}
+{"text": "add stock 6 litre milk", "intent": "add_stock"}
+{"text": "add 30 packets biscuit stock", "intent": "add_stock"}
+{"text": "new stock 8 kg dal arrived", "intent": "add_stock"}
+{"text": "check rice stock", "intent": "query_stock"}
+{"text": "check oil stock", "intent": "query_stock"}
+{"text": "how much sugar is left", "intent": "query_stock"}
+{"text": "check maggi stock", "intent": "query_stock"}
+{"text": "how many eggs are left", "intent": "query_stock"}
+{"text": "check flour stock", "intent": "query_stock"}
+{"text": "how much milk is in stock", "intent": "query_stock"}
+{"text": "check tea stock", "intent": "query_stock"}
+{"text": "is there any dal left", "intent": "query_stock"}
+{"text": "check the stock of aata", "intent": "query_stock"}
+{"text": "today's total sales", "intent": "query_summary"}
+{"text": "total sales today", "intent": "query_summary"}
+{"text": "how much did I sell today", "intent": "query_summary"}
+{"text": "today's sales", "intent": "query_summary"}
+{"text": "show today's total", "intent": "query_summary"}
+{"text": "what are today's sales", "intent": "query_summary"}
+{"text": "today's earnings", "intent": "query_summary"}
+{"text": "total collection today", "intent": "query_summary"}
+{"text": "how was business today", "intent": "query_summary"}
+{"text": "today's sales summary", "intent": "query_summary"}

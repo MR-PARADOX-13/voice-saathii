@@ -150,3 +150,28 @@ def test_set_stock_target_unmatched_item_asks_instead_of_creating_one():
     p = parse("zeldaflakes ka stock 50 kilo hona chahiye")
     assert p.intent == "set_stock_target"
     assert "item" in p.missing
+
+
+# The quick-command chips in the frontend send these exact English strings.
+@pytest.mark.parametrize("text, fields", [
+    ("Sell 2 kg rice", {"intent": "add_sale", "item": "chawal", "qty": 2.0, "unit": "kg"}),
+    ("Sell 1 kg sugar", {"intent": "add_sale", "item": "cheeni", "qty": 1.0, "unit": "kg"}),
+    ("Sell 2 packets Maggi", {"intent": "add_sale", "item": "maggi", "qty": 2.0, "unit": "packet"}),
+    ("Add ₹150 expense", {"intent": "add_expense", "amount": 150.0}),
+    ("Paid ₹500 for electricity", {"intent": "add_expense", "amount": 500.0, "category": "electricity"}),
+    ("Ramesh paid ₹200", {"intent": "receive_udhaar", "customer": "Ramesh", "amount": 200.0}),
+    ("Give Ramesh ₹300 udhaar", {"intent": "give_udhaar", "customer": "Ramesh", "amount": 300.0}),
+    ("Add 10 kg rice stock", {"intent": "add_stock", "item": "chawal", "qty": 10.0, "unit": "kg"}),
+    ("Check sugar stock", {"intent": "query_stock", "item": "cheeni"}),
+    ("Today's total sales", {"intent": "query_summary"}),
+])
+def test_quick_command_chips_parse(text, fields):
+    p = parse(text)
+    for name, expected in fields.items():
+        assert getattr(p, name) == expected, f"{text!r}: {name}={getattr(p, name)!r}"
+    assert p.missing == []
+
+
+def test_expense_sentence_never_picks_up_a_customer():
+    # "rent paid ..." has the English payer shape, but expenses have no customer.
+    assert parse("rent paid 5000 rupees this month").customer is None
