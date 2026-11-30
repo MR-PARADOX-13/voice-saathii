@@ -1,0 +1,12 @@
+.env
+.env.*
+.neon
+.vercel
+node_modules
+frontend/node_modules
+frontend/dist
+**/__pycache__
+backend/app/static
+ref
+frontend/ref
+backend/app/nlp/intent_model.joblib
