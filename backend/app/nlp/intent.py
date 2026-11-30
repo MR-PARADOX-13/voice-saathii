@@ -17,11 +17,12 @@ def load_model() -> None:
     if MODEL_PATH.exists():
         _model = joblib.load(MODEL_PATH)
         return
-    logger.warning("intent_model.joblib missing, training a fallback model now")
-    from app.nlp.train import train  # local import to avoid a heavy import at module load time
+    # Fit in memory: serverless hosts (Vercel) have a read-only filesystem, so no joblib.dump here.
+    logger.warning("intent_model.joblib missing, fitting a model in memory")
+    from app.nlp.train import build_pipeline, load_examples  # local import keeps sklearn training off module load
 
-    train()
-    _model = joblib.load(MODEL_PATH)
+    texts, labels = load_examples()
+    _model = build_pipeline().fit(texts, labels)
 
 
 def is_loaded() -> bool:
