@@ -29,8 +29,8 @@ def client():
         pytest.skip(f"Postgres not reachable at {DATABASE_URL}; skipping API tests.")
     with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
         conn.execute(
-            "drop table if exists voice_logs, udhaar_entries, expenses, sales, customers, "
-            "products, users, shops, app_settings cascade"
+            "drop table if exists voice_logs, udhaar_entries, expenses, sales, customer_aliases, "
+            "product_aliases, audit_logs, customers, products, users, shops, app_settings cascade"
         )
     with TestClient(app) as c:
         yield c
