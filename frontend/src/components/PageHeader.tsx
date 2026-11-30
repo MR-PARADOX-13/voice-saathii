@@ -1,8 +1,6 @@
-import { Microphone } from '@phosphor-icons/react'
 import { useLocation } from 'react-router-dom'
 import { Amount } from '@/components/Amount'
 import { useDashboard } from '@/hooks/useDashboard'
-import { useHealth } from '@/hooks/useHealth'
 
 const SECTIONS: [string, string][] = [
   ['/khata', 'Khata'],
@@ -18,7 +16,7 @@ function titleFor(pathname: string, shopName: string): string {
   return section?.[1] ?? shopName
 }
 
-/** The one place a page's title and the real backend connection status are
+/** The one place a page's title is
  * shown - every top-level page drops its own <h1> in favour of this, so
  * there's a single source of truth instead of two titles stacking up.
  * Nested routes (a customer's ledger, a product's detail) still resolve to
@@ -36,11 +34,7 @@ export function PageHeader({
 }) {
   const { pathname } = useLocation()
   const title = titleFor(pathname, shopName)
-  const health = useHealth()
   const { summary } = useDashboard(ready, refreshKey)
-
-  const dot = health === 'up' ? 'bg-received' : health === 'down' ? 'bg-owed' : 'bg-text-muted'
-  const label = health === 'up' ? 'Postgres Connected' : health === 'down' ? 'Postgres Offline' : 'Checking…'
 
   return (
     <div className="sticky top-0 z-10 -mx-4 mb-5 flex min-h-17 items-center gap-3 border-b border-rule bg-bg/95 px-4 py-3 backdrop-blur-sm lg:-mx-8 lg:px-8">
@@ -53,11 +47,6 @@ export function PageHeader({
             <Amount value={summary.sales_total} tone="received" className="font-semibold" />
           </span>
         )}
-        <span className="inline-flex items-center gap-2 text-body text-text">
-          <span className={`size-3 shrink-0 rounded-full ${dot}`} aria-hidden />
-          <Microphone size={20} aria-hidden className="hidden lg:block" />
-          <span className="sr-only lg:not-sr-only">{label}</span>
-        </span>
       </div>
     </div>
   )
